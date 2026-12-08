@@ -81,6 +81,7 @@ class create_modules extends external_api {
                 [, , , , $moduleinfo] = \prepare_new_moduleinfo_data($course, 'kahoodle', $module['section']);
                 $moduleinfo->name = $module['name'];
                 helper::apply_visibility($moduleinfo, $module['visible']);
+                $moduleinfo->showdescription = (int)$module['showdescription'];
                 $moduleinfo->cmidnumber = $module['idnumber'];
                 if (!grade_verify_idnumber($moduleinfo->cmidnumber, $course->id)) {
                     throw new \moodle_exception('idnumbertaken', 'error');

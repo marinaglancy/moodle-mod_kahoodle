@@ -291,6 +291,12 @@ class helper {
                 $optional,
                 $default(1)
             ),
+            'showdescription' => new external_value(
+                PARAM_BOOL,
+                'Whether the course page shows the description (intro) below the link to the activity.',
+                $optional,
+                $default(false)
+            ),
             'idnumber' => new external_value(PARAM_RAW, 'ID number of the activity.', $optional, $default('')),
             'lang' => new external_value(
                 PARAM_LANG,

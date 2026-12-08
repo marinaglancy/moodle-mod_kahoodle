@@ -65,7 +65,7 @@ final class modules_test extends \advanced_testcase {
             'courseid' => $course->id,
             'modules' => [
                 ['name' => 'Quiz one', 'section' => 1, 'questionformat' => constants::QUESTIONFORMAT_RICHTEXT,
-                    'tags' => ['games'], 'visible' => 0],
+                    'tags' => ['games'], 'visible' => 0, 'showdescription' => true],
                 ['name' => 'Quiz two', 'visible' => -1],
                 ['name' => 'Quiz three', 'identitymode' => constants::IDENTITYMODE_ANONYMOUS, 'maxpoints' => 2000],
             ],
@@ -80,12 +80,14 @@ final class modules_test extends \advanced_testcase {
         $this->assertEquals(constants::QUESTIONFORMAT_RICHTEXT, $first->questionformat);
         $cm = get_coursemodule_from_id('kahoodle', $result['modules'][0]['cmid']);
         $this->assertEquals(0, $cm->visible);
+        $this->assertEquals(1, $cm->showdescription);
         $this->assertSame(['games'], array_values(\core_tag_tag::get_item_tags_array('core', 'course_modules', $cm->id)));
 
         $third = $DB->get_record('kahoodle', ['id' => $result['modules'][1]['kahoodleid']]);
         $this->assertEquals(constants::IDENTITYMODE_ANONYMOUS, $third->identitymode);
         $this->assertEquals(2000, $third->maxpoints);
         $this->assertEquals(constants::DEFAULT_MIN_POINTS, $third->minpoints);
+        $this->assertEquals(0, $DB->get_field('course_modules', 'showdescription', ['id' => $result['modules'][1]['cmid']]));
     }
 
     /**
@@ -168,17 +170,19 @@ final class modules_test extends \advanced_testcase {
         $this->assertSame('<p>Intro</p>', $before['intro']);
         $this->assertSame(25, $before['questionduration']);
         $this->assertSame(1, $before['visible']);
+        $this->assertFalse($before['showdescription']);
         $this->assertTrue($before['lastroundeditable']);
         $this->assertSame(0, $before['questioncount']);
 
         self::call('mod_kahoodle_update_module', [
-            'cmid' => $kahoodle->cmid, 'name' => 'After', 'maxpoints' => 3000, 'tags' => ['quiz']]);
+            'cmid' => $kahoodle->cmid, 'name' => 'After', 'maxpoints' => 3000, 'tags' => ['quiz'], 'showdescription' => true]);
 
         $after = self::call('mod_kahoodle_pre_update', ['cmid' => $kahoodle->cmid]);
         $this->assertSame('After', $after['name']);
         $this->assertSame(3000, $after['maxpoints']);
         $this->assertSame(['quiz'], $after['tags']);
-        $unchanged = array_diff_key($before, ['name' => 1, 'maxpoints' => 1, 'tags' => 1]);
+        $this->assertTrue($after['showdescription']);
+        $unchanged = array_diff_key($before, ['name' => 1, 'maxpoints' => 1, 'tags' => 1, 'showdescription' => 1]);
         $this->assertSame($unchanged, array_intersect_key($after, $unchanged));
     }
 

@@ -50,6 +50,7 @@ class update_module extends external_api {
      * @param int|null $introformat
      * @param int|null $introdraftitemid
      * @param int|null $visible
+     * @param bool|null $showdescription
      * @param string|null $idnumber
      * @param string|null $lang
      * @param array|null $tags
@@ -71,6 +72,7 @@ class update_module extends external_api {
         ?int $introformat = null,
         ?int $introdraftitemid = null,
         ?int $visible = null,
+        ?bool $showdescription = null,
         ?string $idnumber = null,
         ?string $lang = null,
         ?array $tags = null,
@@ -94,6 +96,7 @@ class update_module extends external_api {
             'introformat' => $introformat,
             'introdraftitemid' => $introdraftitemid,
             'visible' => $visible,
+            'showdescription' => $showdescription,
             'idnumber' => $idnumber,
             'lang' => $lang,
             'tags' => $tags,
@@ -125,6 +128,9 @@ class update_module extends external_api {
         }
         if (array_key_exists('visible', $params)) {
             helper::apply_visibility($data, $params['visible']);
+        }
+        if (array_key_exists('showdescription', $params)) {
+            $data->showdescription = (int)$params['showdescription'];
         }
         // The prepared editor keeps the stored files unless a new draft area replaces them.
         if (array_key_exists('intro', $params)) {

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Web service clients can set and read whether the course page shows the activity description.
+
+### Changed
+- The web service functions carry the AI agent's new function tags, which placement function rules filter on.
+
 ## [4.5.3] - 2026-11-16
 
 ### Changed
