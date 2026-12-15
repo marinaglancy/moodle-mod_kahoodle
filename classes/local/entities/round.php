@@ -344,12 +344,14 @@ class round {
     }
 
     /**
-     * Load all questions for this round (will be later cached as part of get_all_stages())
+     * Load all questions for this round in the order they are played (will be later cached as part of get_all_stages())
      *
      * @return round_question[]
      */
     protected function load_all_questions(): array {
-        return round_question::get_all_questions_for_round($this);
+        $questions = round_question::get_all_questions_for_round($this);
+        usort($questions, fn($a, $b) => $a->get_question_number() <=> $b->get_question_number());
+        return $questions;
     }
 
     /** @var round_stage[]|null Cached stages */
@@ -834,7 +836,7 @@ class round {
     }
 
     /**
-     * Get sortorder of the last question for which the STAGE_QUESTION is finished
+     * Get the number of the last question for which the STAGE_QUESTION is finished
      *
      * @return int
      */
@@ -960,17 +962,23 @@ class round {
             return $this->questionrankings[$questionnumber];
         }
 
-        $scores = $DB->get_records_sql_menu('
-            SELECT p.id, SUM(r.points) AS totalscore
-            FROM {kahoodle_participants} p
-            JOIN {kahoodle_responses} r ON r.participantid = p.id
-            JOIN {kahoodle_round_questions} rq ON rq.id = r.roundquestionid
-            WHERE p.roundid = :roundid AND rq.sortorder <= :questionnumber
-            GROUP BY p.id
-        ', [
-            'roundid' => $this->get_id(),
-            'questionnumber' => $questionnumber,
-        ]);
+        $roundquestionids = [];
+        foreach ($this->get_all_stages() as $stage) {
+            if ($stage->get_stage_name() === constants::STAGE_QUESTION && $stage->get_question_number() <= $questionnumber) {
+                $roundquestionids[] = $stage->get_round_question()->get_id();
+            }
+        }
+        $scores = [];
+        if ($roundquestionids) {
+            [$insql, $params] = $DB->get_in_or_equal($roundquestionids, SQL_PARAMS_NAMED);
+            $scores = $DB->get_records_sql_menu("
+                SELECT p.id, SUM(r.points) AS totalscore
+                FROM {kahoodle_participants} p
+                JOIN {kahoodle_responses} r ON r.participantid = p.id
+                WHERE p.roundid = :roundid AND r.roundquestionid $insql
+                GROUP BY p.id
+            ", ['roundid' => $this->get_id()] + $params);
+        }
 
         $this->questionrankings[$questionnumber] = $this->get_rankings_int($scores);
         return $this->questionrankings[$questionnumber];

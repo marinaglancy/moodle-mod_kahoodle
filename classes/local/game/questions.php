@@ -781,35 +781,30 @@ class questions {
     }
 
     /**
-     * Put the questions of a round in a random order
-     *
-     * @param round $round
-     * @return void
-     */
-    public static function shuffle_round_questions(round $round): void {
-        global $DB;
-
-        $ids = $DB->get_fieldset_select('kahoodle_round_questions', 'id', 'roundid = ?', [$round->get_id()]);
-        shuffle($ids);
-        foreach ($ids as $index => $id) {
-            $DB->set_field('kahoodle_round_questions', 'sortorder', $index + 1, ['id' => $id]);
-        }
-        $round->clear_questions_cache();
-    }
-
-    /**
      * Save the state of each question for a round that starts, such as the order of shuffled answers
      *
+     * When the questions are shuffled, each question also saves the place where it is played. The sortorder keeps the
+     * order of the questions list, which the questions page shows and the next round copies.
+     *
      * @param round $round
+     * @param bool $shufflequestions Put the questions in a random order
      * @return void
      */
-    public static function save_round_display_state(round $round): void {
+    public static function save_round_display_state(round $round, bool $shufflequestions): void {
         global $DB;
 
-        foreach (round_question::get_all_questions_for_round($round) as $roundquestion) {
+        $roundquestions = round_question::get_all_questions_for_round($round);
+        $positions = $roundquestions ? range(1, count($roundquestions)) : [];
+        if ($shufflequestions) {
+            shuffle($positions);
+        }
+        foreach ($roundquestions as $i => $roundquestion) {
             $state = $roundquestion->get_question_type()->get_round_display_state($roundquestion);
-            if ($state !== null) {
-                $DB->set_field('kahoodle_round_questions', 'displaystate', $state, ['id' => $roundquestion->get_id()]);
+            if ($shufflequestions) {
+                $state['position'] = $positions[$i];
+            }
+            if ($state) {
+                $DB->set_field('kahoodle_round_questions', 'displaystate', json_encode($state), ['id' => $roundquestion->get_id()]);
             }
         }
         $round->clear_questions_cache();

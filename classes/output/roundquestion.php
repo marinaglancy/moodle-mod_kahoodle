@@ -64,7 +64,7 @@ class roundquestion implements renderable, templatable {
 
         // Quiz title and question counter.
         $data = $this->roundquestion->get_data();
-        $templatedata->sortorder = $data->sortorder;
+        $templatedata->sortorder = $this->roundquestion->get_question_number();
         $templatedata->roundquestionid = $data->id;
 
         // Question text.

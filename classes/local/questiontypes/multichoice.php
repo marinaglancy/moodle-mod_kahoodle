@@ -111,15 +111,15 @@ class multichoice extends base {
      * The order of the answers in the round, when they are shuffled
      *
      * @param round_question $roundquestion
-     * @return string|null
+     * @return array
      */
-    public function get_round_display_state(round_question $roundquestion): ?string {
+    public function get_round_display_state(round_question $roundquestion): array {
         if (!$this->get_display_options($roundquestion)['shuffleanswers']) {
-            return null;
+            return [];
         }
         $order = array_keys($this->get_answers_options($roundquestion->get_data()->questionconfig));
         shuffle($order);
-        return json_encode(['order' => $order]);
+        return ['order' => $order];
     }
 
     /**
@@ -338,7 +338,7 @@ class multichoice extends base {
         if ($roundquestion->get_round() instanceof statistics) {
             return $order;
         }
-        $saved = json_decode($roundquestion->get_data()->displaystate ?? '', true)['order'] ?? null;
+        $saved = $roundquestion->get_display_state()['order'] ?? null;
         if (!is_array($saved)) {
             return $order;
         }

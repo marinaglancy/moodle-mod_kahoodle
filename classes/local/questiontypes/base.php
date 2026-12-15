@@ -125,11 +125,14 @@ abstract class base {
      * It is not saved again when the question is edited during the round, so the question looks the same to everybody
      * for the whole round and later in its results.
      *
+     * The round saves it as JSON in kahoodle_round_questions.displaystate. The key "position" is the round's own, for
+     * the place where the question is played when the questions are shuffled.
+     *
      * @param round_question $roundquestion
-     * @return string|null JSON for kahoodle_round_questions.displaystate, null when there is nothing to save
+     * @return array Empty when there is nothing to save
      */
-    public function get_round_display_state(round_question $roundquestion): ?string {
-        return null;
+    public function get_round_display_state(round_question $roundquestion): array {
+        return [];
     }
 
     /**

@@ -121,7 +121,7 @@ class round_stage {
      * @return int 0 for non-question stages
      */
     public function get_question_number(): int {
-        return $this->roundquestion ? $this->roundquestion->get_data()->sortorder : 0;
+        return $this->roundquestion ? $this->roundquestion->get_question_number() : 0;
     }
 
     /**

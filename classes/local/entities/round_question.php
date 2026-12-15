@@ -122,7 +122,7 @@ class round_question {
     }
 
     /**
-     * Get all round questions for a given round
+     * Get all round questions for a given round, in the order of the questions list
      *
      * @param round $round The round entity
      * @return round_question[]
@@ -228,6 +228,27 @@ class round_question {
      */
     public function get_data(): stdClass {
         return $this->data;
+    }
+
+    /**
+     * State of the question that the round saved when it started, such as the order of shuffled answers
+     *
+     * @return array Empty when the round has not started or saved nothing
+     */
+    public function get_display_state(): array {
+        $state = json_decode($this->data->displaystate ?? '', true);
+        return is_array($state) ? $state : [];
+    }
+
+    /**
+     * Number of the question in the round as it is played, starting from 1
+     *
+     * It is the place in the questions list, unless the round put the questions in a random order when it started.
+     *
+     * @return int
+     */
+    public function get_question_number(): int {
+        return (int)($this->get_display_state()['position'] ?? $this->data->sortorder);
     }
 
     /**

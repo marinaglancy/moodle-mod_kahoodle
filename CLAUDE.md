@@ -331,6 +331,8 @@ Represents a question in a round, joining data from 3 tables (kahoodle_round_que
 - `get_round(): round` - Get cached round entity
 - `get_data(): stdClass` - Get combined data from all joined tables
 - `get_question_type(): base` - Get the question type instance for this question
+- `get_display_state(): array` - Decoded `displaystate`, empty when the round has not started
+- `get_question_number(): int` - Number of the question as it is played: the `position` saved in `displaystate` when the round shuffled the questions, otherwise `sortorder`
 
 #### participant Entity (`participant.php`)
 
@@ -381,7 +383,7 @@ Represents the current stage in a round. A stage can be a non-question stage (lo
 - `get_stage_name(): string` - Get the stage constant (STAGE_LOBBY, STAGE_QUESTION, etc.)
 - `get_round_question(): ?round_question` - Get associated round question (null for non-question stages)
 - `get_duration(): int` - Get duration in seconds
-- `get_question_number(): int` - Get question number (1-based), 0 for non-question stages
+- `get_question_number(): int` - Get question number as it is played (1-based, `round_question::get_question_number()`), 0 for non-question stages
 - `is_question_stage(): bool` - Check if this is a question-related stage
 - `matches(string $stagename, int $questionnumber): bool` - Check if stage matches given parameters
 
@@ -846,7 +848,7 @@ Main activity configuration table.
 - `displayoptions`: JSON with on/off options; `constants::DISPLAY_OPTIONS` lists the keys and their built-in defaults, and `instance::get_display_options()` (or `round::get_display_options()`) reads them. The form and the web services take each option as a separate field, and `instance::create_instance()`/`update_instance()` pack them, keeping stored options that are not given. New activities take the options they are not given from the plugin settings of the same names (`instance::get_default_display_options()`); an activity without stored options (created before the field existed, or restored from an old backup) uses the built-in defaults:
   - `showanswercount`: Show the facilitator how many participants have answered the open question (0)
   - `autoadvance`: Move on to the results one second after all participants have answered, unless the facilitator has paused (0)
-  - `shufflequestions`: Rewrite the round's `sortorder` in a random order when the game starts (0); the next prepared round copies that order
+  - `shufflequestions`: Play the questions in a random order (0). When the game starts, each question saves the place where it is played as `position` in its `displaystate`; `sortorder` keeps the order of the questions list, which the questions page, the reports and the next prepared round use. `round::load_all_questions()` sorts by the played order, so the stages, the question numbers and the rankings follow it
 
 **Question Format Modes:**
 - **Plain text (0)**: Simple textarea (max 300 chars) + optional single image upload. Provides consistent display across devices.
@@ -904,7 +906,7 @@ Links questions to rounds with per-round overrides and statistics.
 - `questionresultsduration`: Override activity default (NULL = use default)
 - `maxpoints`: Override activity default (NULL = use default)
 - `minpoints`: Override activity default (NULL = use default)
-- `displaystate`: JSON state of the question type for this round, such as the order of shuffled answers. `progress::start_game()` saves it through `base::get_round_display_state()`, and it does not change during the round, also when the question is edited. NULL in rounds that have not started (`round::duplicate()` does not copy it, a restore without user data clears it). Not in `FIELDS_ROUND_QUESTION`, because it is not a setting
+- `displaystate`: JSON state of the question for this round: the question type's keys from `base::get_round_display_state()`, such as the order of shuffled answers, and `position`, the place where the question is played when the activity shuffles questions. `questions::save_round_display_state()` saves it when the game starts, and it does not change during the round, also when the question is edited. NULL in rounds that have not started (`round::duplicate()` does not copy it, a restore without user data clears it). Not in `FIELDS_ROUND_QUESTION`, because it is not a setting
 - `timecreated`, `timemodified`: Timestamps
 
 **Why per-round settings?** Facilitators can run "practice rounds" with more time or "speed rounds" with less time using the same questions.
