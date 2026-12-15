@@ -527,9 +527,11 @@ Multiple choice questions with 2-8 answer options.
 - Requires 2-8 options
 - Exactly one option must be marked as correct
 
-**Shuffled answers:** each option in the template data has `optionnumber` (its place in `questionconfig`, which the
-participant sends and the response stores) and `position` (where it is shown, which sets its colour and letter). Without
-shuffling the two are the same. The all-rounds statistics never shuffle.
+**Shuffled answers:** each option in the facilitator's template data has `optionnumber` (its place in `questionconfig`,
+which the response stores) and `position` (where it is shown, which sets its colour and letter). Without shuffling the
+two are the same. The participant's data numbers the options by `position` only, so that the page does not tell the
+order in which they were entered, and `normalise_response()` maps the place the participant sends back to the option
+number. The all-rounds statistics never shuffle.
 
 ### Report Builder Components
 
@@ -1246,7 +1248,7 @@ Custom steps include:
    ```gherkin
    When "student1" answers "2" in the kahoodle "Test Kahoodle"
    ```
-   Calls `responses::record_answer()` for the user's participant, so the facilitator's answer counter updates. Not for the fully anonymous mode.
+   Calls `responses::record_answer()` for the user's participant, so the facilitator's answer counter updates. The number is the place of the option on the participant's screen. Not for the fully anonymous mode.
 
 #### Behat Data Generator (`tests/generator/behat_mod_kahoodle_generator.php`)
 

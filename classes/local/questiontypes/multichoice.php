@@ -227,11 +227,12 @@ class multichoice extends base {
 
         $letters = constants::MULTICHOICE_SYMBOLS;
 
-        foreach ($this->get_display_order($roundquestion, count($answers)) as $position => $index) {
+        // Participants answer by the place of the option, see normalise_response().
+        for ($position = 1; $position <= count($answers); $position++) {
             $options[] = [
-                'optionnumber' => $index + 1,
-                'position' => $position + 1,
-                'letter' => $letters[$position] ?? (string)($position + 1),
+                'optionnumber' => $position,
+                'position' => $position,
+                'letter' => $letters[$position - 1] ?? (string)$position,
             ];
         }
 
@@ -346,13 +347,20 @@ class multichoice extends base {
     }
 
     /**
-     * Normalise a participant's answer, for example "01" or "1 " become "1"
+     * The number of the option a participant chose, from its place on their screen
      *
-     * @param string $response The option number (1-based) as a string
-     * @return string
+     * With shuffled answers the participant's page numbers the options by where they are shown, so that it does not
+     * tell the order in which they were entered. Spellings such as "01" or "1 " become "1".
+     *
+     * @param round_question $roundquestion The question
+     * @param string $response The place of the chosen option on the participant's screen (1-based) as a string
+     * @return string The option number (1-based) as a string, "0" if there is no such place
      */
-    public function normalise_response(string $response): string {
-        return (string)(int)$response;
+    public function normalise_response(round_question $roundquestion, string $response): string {
+        $count = count($this->get_answers_options($roundquestion->get_data()->questionconfig));
+        $order = $this->get_display_order($roundquestion, $count);
+        $index = $order[(int)$response - 1] ?? -1;
+        return (string)($index + 1);
     }
 
     /**

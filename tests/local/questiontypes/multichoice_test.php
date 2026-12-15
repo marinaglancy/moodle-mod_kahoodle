@@ -368,7 +368,12 @@ final class multichoice_test extends \advanced_testcase {
         $this->assertNotEquals(range(1, 8), $order);
         $this->assertEqualsCanonicalizing(range(1, 8), $order);
         $this->assertEquals($order, array_column($results['options'], 'optionnumber'));
-        $this->assertEquals($order, array_column($participantdata['options'], 'optionnumber'));
+        // Participants answer by the place on their screen, and the server maps it back to the option.
+        $this->assertEquals(range(1, 8), array_column($participantdata['options'], 'optionnumber'));
+        foreach ($order as $i => $optionnumber) {
+            $this->assertSame((string)$optionnumber, $mc->normalise_response($rq, (string)($i + 1)));
+        }
+        $this->assertSame('0', $mc->normalise_response($rq, '9'));
 
         // Colours and letters follow the place where an option is shown.
         $this->assertEquals(range(1, 8), array_column($participantdata['options'], 'position'));
@@ -385,13 +390,18 @@ final class multichoice_test extends \advanced_testcase {
      * Test normalise_response
      */
     public function test_normalise_response(): void {
+        $this->resetAfterTest();
+        $rq = $this->create_question_with_config("A\n*B\nC");
+
         $mc = new multichoice();
-        $this->assertSame('1', $mc->normalise_response('1'));
-        $this->assertSame('1', $mc->normalise_response('01'));
-        $this->assertSame('1', $mc->normalise_response('1 '));
-        $this->assertSame('1', $mc->normalise_response(' 1'));
-        $this->assertSame('1', $mc->normalise_response('1x'));
-        $this->assertSame('0', $mc->normalise_response('abc'));
+        $this->assertSame('1', $mc->normalise_response($rq, '1'));
+        $this->assertSame('1', $mc->normalise_response($rq, '01'));
+        $this->assertSame('1', $mc->normalise_response($rq, '1 '));
+        $this->assertSame('1', $mc->normalise_response($rq, ' 1'));
+        $this->assertSame('1', $mc->normalise_response($rq, '1x'));
+        $this->assertSame('3', $mc->normalise_response($rq, '3'));
+        $this->assertSame('0', $mc->normalise_response($rq, 'abc'));
+        $this->assertSame('0', $mc->normalise_response($rq, '4'));
     }
 
     /**
