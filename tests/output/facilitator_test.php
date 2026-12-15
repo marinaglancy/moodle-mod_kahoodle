@@ -189,6 +189,7 @@ final class facilitator_test extends \advanced_testcase {
 
         $this->assertNotNull($result['template']);
         $this->assertStringContainsString('preview', $result['stagesignature']);
+        $this->assertArrayNotHasKey('answerprogress', $result['templatedata']);
     }
 
     /**
@@ -196,6 +197,7 @@ final class facilitator_test extends \advanced_testcase {
      */
     public function test_question_stage(): void {
         $this->resetAfterTest();
+        set_config('showanswercount', 1, 'mod_kahoodle');
         $data = $this->setup_kahoodle_with_data();
         $output = $this->setup_page($data['cm']);
 
@@ -211,6 +213,42 @@ final class facilitator_test extends \advanced_testcase {
         $typedata = json_decode($td['typedata'], true);
         $this->assertIsArray($typedata);
         $this->assertArrayHasKey('options', $typedata);
+        // Both participants answered question 1.
+        $this->assertEquals(['answered' => 2, 'total' => 2], $td['answerprogress']);
+        $this->assertTrue($td['showanswercount']);
+        $this->assertFalse($result['autoadvance']);
+
+        // Nobody has answered question 2 yet.
+        $round = $this->set_round_stage($data['roundid'], constants::STAGE_QUESTION, 2);
+        $result = (new facilitator($round))->export_for_template($output);
+        $this->assertEquals(['answered' => 0, 'total' => 2], $result['templatedata']['answerprogress']);
+    }
+
+    /**
+     * Test the answer count and moving on in the question stage, with each of the two settings
+     */
+    public function test_question_stage_answer_settings(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $data = $this->setup_kahoodle_with_data();
+        $output = $this->setup_page($data['cm']);
+
+        // Without either setting the counts are not needed.
+        $options = json_encode(['showanswercount' => 0, 'autoadvance' => 0]);
+        $DB->set_field('kahoodle', 'displayoptions', $options, ['id' => $data['kahoodle']->id]);
+        $round = $this->set_round_stage($data['roundid'], constants::STAGE_QUESTION, 1);
+        $result = (new facilitator($round))->export_for_template($output);
+        $this->assertArrayNotHasKey('answerprogress', $result['templatedata']);
+        $this->assertArrayNotHasKey('autoadvance', $result);
+
+        // Moving on needs the counts even when they are not shown.
+        $options = json_encode(['showanswercount' => 0, 'autoadvance' => 1]);
+        $DB->set_field('kahoodle', 'displayoptions', $options, ['id' => $data['kahoodle']->id]);
+        $round = $this->set_round_stage($data['roundid'], constants::STAGE_QUESTION, 1);
+        $result = (new facilitator($round))->export_for_template($output);
+        $this->assertEquals(['answered' => 2, 'total' => 2], $result['templatedata']['answerprogress']);
+        $this->assertFalse($result['templatedata']['showanswercount']);
+        $this->assertTrue($result['autoadvance']);
     }
 
     /**
@@ -235,6 +273,7 @@ final class facilitator_test extends \advanced_testcase {
         $this->assertArrayHasKey('options', $typedata);
         $this->assertNotEmpty($typedata['options']);
         $this->assertArrayHasKey('iscorrect', $typedata['options'][0]);
+        $this->assertArrayNotHasKey('answerprogress', $td);
     }
 
     /**

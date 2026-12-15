@@ -167,10 +167,12 @@ class multichoice extends base {
             $maxanswerscount = max(1, ...$answerscount);
         }
 
-        foreach ($answers as $index => $answer) {
+        foreach ($this->get_display_order($roundquestion, count($answers)) as $position => $index) {
+            $answer = $answers[$index];
             $option = [
                 'optionnumber' => $index + 1,
-                'letter' => $letters[$index] ?? (string)($index + 1),
+                'position' => $position + 1,
+                'letter' => $letters[$position] ?? (string)($position + 1),
                 'text' => format_string($answer['text'], true, ['context' => $context]),
             ];
             if ($stage == constants::STAGE_QUESTION_RESULTS) {
@@ -225,12 +227,12 @@ class multichoice extends base {
 
         $letters = constants::MULTICHOICE_SYMBOLS;
 
-        foreach ($answers as $index => $answer) {
-            $option = [
+        foreach ($this->get_display_order($roundquestion, count($answers)) as $position => $index) {
+            $options[] = [
                 'optionnumber' => $index + 1,
-                'letter' => $letters[$index] ?? (string)($index + 1),
+                'position' => $position + 1,
+                'letter' => $letters[$position] ?? (string)($position + 1),
             ];
-            $options[] = $option;
         }
 
         return [
@@ -238,6 +240,27 @@ class multichoice extends base {
             'optioncount' => count($options),
             'manyoptions' => count($options) > 4,
         ];
+    }
+
+    /**
+     * Order in which the answer options are shown
+     *
+     * When the activity shuffles answers, the order is random, but always the same for a question in a round,
+     * so the facilitator and every participant see the same order. The statistics of all rounds keep the order
+     * in which the options were entered.
+     *
+     * @param round_question $roundquestion
+     * @param int $count Number of answer options
+     * @return int[] Indexes of the options, in the order they are shown
+     */
+    protected function get_display_order(round_question $roundquestion, int $count): array {
+        $order = range(0, $count - 1);
+        $round = $roundquestion->get_round();
+        if (!($round instanceof statistics) && $round->get_display_options()['shuffleanswers']) {
+            $seed = $roundquestion->get_id();
+            usort($order, fn($a, $b) => strcmp(sha1("{$seed}-{$a}"), sha1("{$seed}-{$b}")));
+        }
+        return $order;
     }
 
     /**

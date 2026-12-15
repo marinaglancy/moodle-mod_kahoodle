@@ -334,6 +334,54 @@ final class multichoice_test extends \advanced_testcase {
     }
 
     /**
+     * Test that shuffled answers are shown in the same order to the facilitator and the participants,
+     * while the answers, their texts and counts keep their option numbers
+     */
+    public function test_export_template_data_shuffled(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shuffleanswers' => 1]);
+        $rq = $this->get_generator()->create_question([
+            'kahoodleid' => $kahoodle->id,
+            'questiontext' => 'Test question',
+            'questionconfig' => "A1\n*A2\nA3\nA4\nA5\nA6\nA7\nA8",
+        ]);
+        $user = $this->getDataGenerator()->create_user();
+        $participantid = $this->get_generator()->create_participant([
+            'roundid' => $rq->get_round()->get_id(),
+            'userid' => $user->id,
+        ]);
+        $this->get_generator()->create_response([
+            'participantid' => $participantid,
+            'roundquestionid' => $rq->get_id(),
+            'response' => '2',
+        ]);
+        $participant = $rq->get_round()->get_participant_by_id($participantid);
+
+        $mc = new multichoice();
+        $question = $mc->export_template_data($rq, constants::STAGE_QUESTION);
+        $results = $mc->export_template_data($rq, constants::STAGE_QUESTION_RESULTS);
+        $participantdata = $mc->export_template_data_participant($participant, $rq, constants::STAGE_QUESTION);
+
+        // The chance that eight options keep their order is one in 40320.
+        $order = array_column($question['options'], 'optionnumber');
+        $this->assertNotEquals(range(1, 8), $order);
+        $this->assertEqualsCanonicalizing(range(1, 8), $order);
+        $this->assertEquals($order, array_column($results['options'], 'optionnumber'));
+        $this->assertEquals($order, array_column($participantdata['options'], 'optionnumber'));
+
+        // Colours and letters follow the place where an option is shown.
+        $this->assertEquals(range(1, 8), array_column($participantdata['options'], 'position'));
+        $this->assertEquals(array_slice(constants::MULTICHOICE_SYMBOLS, 0, 8), array_column($question['options'], 'letter'));
+
+        foreach ($results['options'] as $option) {
+            $this->assertEquals('A' . $option['optionnumber'], $option['text']);
+            $this->assertEquals($option['optionnumber'] == 2, $option['iscorrect']);
+            $this->assertEquals($option['optionnumber'] == 2 ? 1 : 0, $option['count']);
+        }
+    }
+
+    /**
      * Test normalise_response
      */
     public function test_normalise_response(): void {

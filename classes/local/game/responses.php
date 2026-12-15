@@ -121,6 +121,25 @@ class responses {
 
         // Send updated stage data to participant via their channel.
         realtime_channels::notify_participant_stage_changed($participant);
+
+        $options = $round->get_display_options();
+        if ($options['showanswercount'] || $options['autoadvance']) {
+            realtime_channels::notify_facilitators_answer_progress($stage);
+        }
+    }
+
+    /**
+     * Count how many participants of the round have answered a question
+     *
+     * @param round_question $roundquestion
+     * @return array{answered: int, total: int}
+     */
+    public static function get_answer_progress(round_question $roundquestion): array {
+        global $DB;
+        return [
+            'answered' => $DB->count_records('kahoodle_responses', ['roundquestionid' => $roundquestion->get_id()]),
+            'total' => $roundquestion->get_round()->get_participants_count(),
+        ];
     }
 
     /**

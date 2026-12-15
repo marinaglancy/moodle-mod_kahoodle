@@ -18,6 +18,7 @@ namespace mod_kahoodle\local\entities;
 
 use cm_info;
 use mod_kahoodle\constants;
+use mod_kahoodle\local\game\instance;
 use stdClass;
 
 /**
@@ -96,6 +97,15 @@ class round {
      */
     public function get_kahoodleid(): int {
         return $this->data->kahoodleid;
+    }
+
+    /**
+     * Get the display options of the activity
+     *
+     * @return int[] Values keyed as in constants::DISPLAY_OPTIONS
+     */
+    public function get_display_options(): array {
+        return instance::get_display_options($this->get_kahoodle());
     }
 
     /**

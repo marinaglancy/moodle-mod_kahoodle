@@ -33,4 +33,18 @@ if ($ADMIN->fulltree) {
         0,
         ['maxfiles' => -1, 'subdirs' => true]
     ));
+
+    $settings->add(new admin_setting_heading(
+        'mod_kahoodle/defaultsettings',
+        get_string('defaultsettings', 'mod_kahoodle'),
+        get_string('defaultsettings_desc', 'mod_kahoodle')
+    ));
+    foreach (\mod_kahoodle\constants::DISPLAY_OPTIONS as $name => $default) {
+        $settings->add(new admin_setting_configcheckbox(
+            'mod_kahoodle/' . $name,
+            get_string($name, 'mod_kahoodle'),
+            get_string($name . '_help', 'mod_kahoodle'),
+            $default
+        ));
+    }
 }

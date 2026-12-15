@@ -18,6 +18,7 @@ namespace mod_kahoodle\local\game;
 
 use mod_kahoodle\local\entities\participant;
 use mod_kahoodle\local\entities\round;
+use mod_kahoodle\local\entities\round_stage;
 
 /**
  * Class notifications
@@ -80,6 +81,20 @@ class realtime_channels {
 
         // Notify all subscribers on the facilitator channel.
         $channel->notify($stagedata);
+    }
+
+    /**
+     * Tell facilitators how many participants have answered the current question
+     *
+     * @param round_stage $stage The question stage
+     */
+    public static function notify_facilitators_answer_progress(round_stage $stage): void {
+        $round = $stage->get_round();
+        $channel = new \tool_realtime\channel($round->get_context(), 'mod_kahoodle', 'facilitator', $round->get_id());
+        $channel->notify([
+            'answerprogress' => ['stagesignature' => $stage->get_stage_signature()]
+                + responses::get_answer_progress($stage->get_round_question()),
+        ]);
     }
 
     /**

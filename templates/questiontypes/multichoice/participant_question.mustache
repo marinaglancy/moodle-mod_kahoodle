@@ -31,34 +31,42 @@
             "options": [
                 {
                     "optionnumber": 1,
+                    "position": 1,
                     "letter": "A"
                 },
                 {
                     "optionnumber": 2,
+                    "position": 2,
                     "letter": "B"
                 },
                 {
                     "optionnumber": 3,
+                    "position": 3,
                     "letter": "C"
                 },
                 {
                     "optionnumber": 4,
+                    "position": 4,
                     "letter": "D"
                 },
                 {
                     "optionnumber": 5,
+                    "position": 5,
                     "letter": "E"
                 },
                 {
                     "optionnumber": 6,
+                    "position": 6,
                     "letter": "F"
                 },
                 {
                     "optionnumber": 7,
+                    "position": 7,
                     "letter": "G"
                 },
                 {
                     "optionnumber": 8,
+                    "position": 8,
                     "letter": "H"
                 }
             ]
@@ -77,7 +85,7 @@
     <div class="mod_kahoodle-options{{#manyoptions}} mod_kahoodle-options-many{{/manyoptions}}">
         <div class="mod_kahoodle-options-grid{{#manyoptions}} mod_kahoodle-options-grid-compact{{/manyoptions}}">
             {{#options}}
-            <div class="mod_kahoodle-option mod_kahoodle-option{{optionnumber}}" data-option="{{optionnumber}}">
+            <div class="mod_kahoodle-option mod_kahoodle-option{{position}}" data-option="{{optionnumber}}">
                 <div class="mod_kahoodle-option-icon">
                     <span class="mod_kahoodle-icon-letter">{{{letter}}}</span>
                 </div>

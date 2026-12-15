@@ -27,6 +27,23 @@ class constants {
     /** @var int Default value for allow repeat participation */
     public const DEFAULT_ALLOW_REPEAT = 1;
 
+    /**
+     * @var int[] Display options stored as JSON in kahoodle.displayoptions, with the values that apply when one is not stored
+     *
+     * New activities take their defaults from the plugin settings, which default to these values.
+     *
+     * - showanswercount: show the facilitator how many participants have answered the open question
+     * - autoadvance: move on to the results one second after all participants have answered
+     * - shufflequestions: put the questions in a random order when a round starts
+     * - shuffleanswers: show the answer options of each question in a random order, the same for everyone in a round
+     */
+    public const DISPLAY_OPTIONS = [
+        'showanswercount' => 0,
+        'autoadvance' => 0,
+        'shufflequestions' => 0,
+        'shuffleanswers' => 0,
+    ];
+
     /** @var int Default lobby duration in seconds (5 minutes) */
     public const DEFAULT_LOBBY_DURATION = 300;
 

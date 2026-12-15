@@ -172,5 +172,17 @@ function xmldb_kahoodle_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026021700, 'kahoodle');
     }
 
+    if ($oldversion < 2026121401) {
+        // Add the field for display options such as showing the answer count and shuffling.
+        $table = new xmldb_table('kahoodle');
+        $field = new xmldb_field('displayoptions', XMLDB_TYPE_TEXT, null, null, null, null, null, 'identitymode');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Kahoodle savepoint reached.
+        upgrade_mod_savepoint(true, 2026121401, 'kahoodle');
+    }
+
     return true;
 }

@@ -781,6 +781,23 @@ class questions {
     }
 
     /**
+     * Put the questions of a round in a random order
+     *
+     * @param round $round
+     * @return void
+     */
+    public static function shuffle_round_questions(round $round): void {
+        global $DB;
+
+        $ids = $DB->get_fieldset_select('kahoodle_round_questions', 'id', 'roundid = ?', [$round->get_id()]);
+        shuffle($ids);
+        foreach ($ids as $index => $id) {
+            $DB->set_field('kahoodle_round_questions', 'sortorder', $index + 1, ['id' => $id]);
+        }
+        $round->clear_questions_cache();
+    }
+
+    /**
      * Fix sortorder for questions in a round
      *
      * Renumbers questions sequentially (1, 2, 3, ...) based on their current order.

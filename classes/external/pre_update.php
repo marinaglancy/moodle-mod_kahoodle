@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_kahoodle\local\game\instance;
 use mod_kahoodle\local\game\questions;
 
 /**
@@ -70,8 +71,9 @@ class pre_update extends external_api {
             'questioncount' => $round->get_questions_count(),
             'lastroundeditable' => $round->is_fully_editable(),
         ];
+        $settings = instance::get_display_options($kahoodle) + (array)$kahoodle;
         foreach (array_keys(helper::settings_parameters(true)) as $field) {
-            $result[$field] = (int)$kahoodle->$field;
+            $result[$field] = (int)$settings[$field];
         }
         return $result;
     }

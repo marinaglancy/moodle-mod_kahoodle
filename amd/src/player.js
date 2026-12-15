@@ -144,6 +144,14 @@ export const resume = (state) => {
 };
 
 /**
+ * Whether the facilitator has paused autoplay.
+ *
+ * @param {Object} state - Player state
+ * @returns {boolean}
+ */
+export const isPaused = (state) => !state.autoplayEnabled;
+
+/**
  * Stop the autoplay timer without changing the pause state.
  *
  * Use this when advancing to a new stage externally (e.g. server-driven advance)

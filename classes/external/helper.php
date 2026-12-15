@@ -22,6 +22,7 @@ use core_external\external_value;
 use mod_kahoodle\constants;
 use mod_kahoodle\local\entities\round;
 use mod_kahoodle\local\entities\round_question;
+use mod_kahoodle\local\game\instance;
 
 /**
  * Parameter definitions and checks shared by the Kahoodle web service functions
@@ -194,6 +195,7 @@ class helper {
     public static function settings_parameters(bool $forupdate): array {
         $optional = VALUE_DEFAULT;
         $default = fn($value) => $forupdate ? null : $value;
+        $displaydefaults = instance::get_default_display_options();
         return [
             'questionformat' => new external_value(
                 PARAM_INT,
@@ -250,6 +252,33 @@ class helper {
                 'Default points for the slowest correct answer.',
                 $optional,
                 $default(constants::DEFAULT_MIN_POINTS)
+            ),
+            'showanswercount' => new external_value(
+                PARAM_INT,
+                'Whether the facilitator screen shows how many participants have answered the open question: ' .
+                '1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['showanswercount'])
+            ),
+            'autoadvance' => new external_value(
+                PARAM_INT,
+                'Whether the game shows the results one second after all participants have answered, ' .
+                'instead of waiting for the time to run out: 1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['autoadvance'])
+            ),
+            'shufflequestions' => new external_value(
+                PARAM_INT,
+                'Whether the questions are put in a random order when a round starts: 1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['shufflequestions'])
+            ),
+            'shuffleanswers' => new external_value(
+                PARAM_INT,
+                'Whether the answer options of each question are shown in a random order, the same for everyone ' .
+                'in a round: 1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['shuffleanswers'])
             ),
         ];
     }

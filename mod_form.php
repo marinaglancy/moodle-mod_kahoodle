@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 use mod_kahoodle\constants;
+use mod_kahoodle\local\game\instance;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -35,6 +36,7 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         global $CFG;
 
         $mform = $this->_form;
+        $displaydefaults = instance::get_default_display_options();
 
         // General fieldset.
         $mform->addElement('header', 'general', get_string('general', 'form'));
@@ -89,6 +91,15 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         );
         $mform->setDefault('allowrepeat', constants::DEFAULT_ALLOW_REPEAT);
 
+        // Order of questions and answers, stored with the other display options.
+        $mform->addElement('advcheckbox', 'shufflequestions', get_string('shufflequestions', 'mod_kahoodle'));
+        $mform->setDefault('shufflequestions', $displaydefaults['shufflequestions']);
+        $mform->addHelpButton('shufflequestions', 'shufflequestions', 'mod_kahoodle');
+
+        $mform->addElement('advcheckbox', 'shuffleanswers', get_string('shuffleanswers', 'mod_kahoodle'));
+        $mform->setDefault('shuffleanswers', $displaydefaults['shuffleanswers']);
+        $mform->addHelpButton('shuffleanswers', 'shuffleanswers', 'mod_kahoodle');
+
         // Timing settings.
         $mform->addElement(
             'duration',
@@ -135,6 +146,15 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         $mform->addRule('questionresultsduration', null, 'numeric', null, 'client');
         $mform->addHelpButton('questionresultsduration', 'questionresultsduration', 'mod_kahoodle');
 
+        // Answer count and moving on, stored with the other display options.
+        $mform->addElement('advcheckbox', 'showanswercount', get_string('showanswercount', 'mod_kahoodle'));
+        $mform->setDefault('showanswercount', $displaydefaults['showanswercount']);
+        $mform->addHelpButton('showanswercount', 'showanswercount', 'mod_kahoodle');
+
+        $mform->addElement('advcheckbox', 'autoadvance', get_string('autoadvance', 'mod_kahoodle'));
+        $mform->setDefault('autoadvance', $displaydefaults['autoadvance']);
+        $mform->addHelpButton('autoadvance', 'autoadvance', 'mod_kahoodle');
+
         // Points settings.
         $mform->addElement('text', 'maxpoints', get_string('maxpoints', 'mod_kahoodle'), ['size' => '10']);
         $mform->setType('maxpoints', PARAM_INT);
@@ -155,6 +175,18 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         $this->standard_coursemodule_elements();
 
         $this->add_action_buttons();
+    }
+
+    /**
+     * Show the stored display options in their separate fields
+     *
+     * @param array $defaultvalues
+     */
+    public function data_preprocessing(&$defaultvalues) {
+        parent::data_preprocessing($defaultvalues);
+        if (!empty($this->_instance)) {
+            $defaultvalues = instance::get_display_options((object)$defaultvalues) + $defaultvalues;
+        }
     }
 
     /**

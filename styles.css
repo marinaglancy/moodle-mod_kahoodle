@@ -264,10 +264,19 @@
 /* Progress bar */
 .mod_kahoodle-progress {
     margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.mod_kahoodle-answer-progress {
+    color: var(--mod_kahoodle-light);
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .mod_kahoodle-progress-bar {
-    width: 100%;
+    flex: 1;
     height: 12px;
     background: var(--mod_kahoodle-progress-bg);
     border-radius: 6px;

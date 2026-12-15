@@ -42,6 +42,7 @@ class instance {
 
         $moduleinstance->timecreated = time();
         $moduleinstance->timemodified = time();
+        self::pack_display_options($moduleinstance, self::get_default_display_options());
 
         $id = $DB->insert_record('kahoodle', $moduleinstance);
 
@@ -70,6 +71,7 @@ class instance {
         global $DB;
 
         $moduleinstance->timemodified = time();
+        self::pack_display_options($moduleinstance, constants::DISPLAY_OPTIONS);
 
         $DB->update_record('kahoodle', $moduleinstance);
 
@@ -85,6 +87,54 @@ class instance {
         }
 
         return true;
+    }
+
+    /**
+     * Display options of an activity, with the defaults for the ones that are not stored
+     *
+     * @param \stdClass $kahoodle The activity record, or the module data with the displayoptions field
+     * @param int[] $defaults Values for the options that are not stored
+     * @return int[] Values keyed as in constants::DISPLAY_OPTIONS
+     */
+    public static function get_display_options(\stdClass $kahoodle, array $defaults = constants::DISPLAY_OPTIONS): array {
+        $stored = json_decode($kahoodle->displayoptions ?? '', true);
+        $options = [];
+        foreach ($defaults as $name => $default) {
+            $options[$name] = (int)(bool)($stored[$name] ?? $default);
+        }
+        return $options;
+    }
+
+    /**
+     * Display options for a new activity, as set in the plugin settings
+     *
+     * @return int[] Values keyed as in constants::DISPLAY_OPTIONS
+     */
+    public static function get_default_display_options(): array {
+        $config = get_config('mod_kahoodle');
+        $options = [];
+        foreach (constants::DISPLAY_OPTIONS as $name => $default) {
+            $options[$name] = (int)(bool)($config->$name ?? $default);
+        }
+        return $options;
+    }
+
+    /**
+     * Store the display options given as separate fields, as the form and the web services give them, as JSON
+     *
+     * Options that are not given keep their stored value, or take the default when nothing is stored.
+     *
+     * @param \stdClass $moduleinstance Instance data
+     * @param int[] $defaults Values for the options that are neither given nor stored
+     */
+    protected static function pack_display_options(\stdClass $moduleinstance, array $defaults): void {
+        $options = self::get_display_options($moduleinstance, $defaults);
+        foreach (array_keys($options) as $name) {
+            if (isset($moduleinstance->$name)) {
+                $options[$name] = (int)(bool)$moduleinstance->$name;
+            }
+        }
+        $moduleinstance->displayoptions = json_encode($options);
     }
 
     /**

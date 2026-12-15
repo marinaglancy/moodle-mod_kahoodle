@@ -23,6 +23,7 @@ use mod_kahoodle\local\game\participants;
 use mod_kahoodle\local\game\progress;
 use mod_kahoodle\local\game\realtime_channels;
 use mod_kahoodle\local\game\questions;
+use mod_kahoodle\local\game\responses;
 
 // phpcs:disable moodle.Files.LineLength.TooLong
 
@@ -154,6 +155,31 @@ class behat_mod_kahoodle extends behat_base {
         participants::join_round($round, $alias);
 
         $USER = $originaluser;
+    }
+
+    /**
+     * Records the answer of a participant to the current question, as the participant's screen sends it.
+     *
+     * Not for the fully anonymous mode, where participants are not linked to users.
+     *
+     * @When /^"(?P<username_string>(?:[^"]|\\")*)" answers "(?P<response_string>(?:[^"]|\\")*)" in the kahoodle "(?P<activityname_string>(?:[^"]|\\")*)"$/
+     * @param string $username The username of the participant
+     * @param string $response The answer, for multichoice the option number
+     * @param string $activityname The kahoodle activity name
+     */
+    public function user_answers_in_the_kahoodle(string $username, string $response, string $activityname): void {
+        global $DB;
+
+        $kahoodle = $DB->get_record('kahoodle', ['name' => $activityname], '*', MUST_EXIST);
+        $round = questions::get_last_round($kahoodle->id);
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+
+        $participants = array_filter($round->get_all_participants(), fn($p) => $p->get_user_id() == $userid);
+        if (!$participants) {
+            throw new \Exception("User '$username' is not a participant of the kahoodle '$activityname'");
+        }
+
+        responses::record_answer(reset($participants), $response, $round->get_current_stage()->get_stage_signature());
     }
 
     /**

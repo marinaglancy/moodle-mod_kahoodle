@@ -69,6 +69,43 @@ final class progress_test extends \advanced_testcase {
     }
 
     /**
+     * Test that start_game puts the questions in a random order when the activity shuffles questions
+     */
+    public function test_start_game_shuffles_questions(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shufflequestions' => 1]);
+        /** @var \mod_kahoodle_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_kahoodle');
+        $expected = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $generator->create_question(['kahoodleid' => $kahoodle->id, 'questiontext' => "Question $i"]);
+            $expected[] = "Question $i";
+        }
+
+        $round = questions::get_last_round($kahoodle->id);
+        progress::start_game($round);
+
+        $texts = $DB->get_fieldset_sql(
+            "SELECT qv.questiontext
+               FROM {kahoodle_round_questions} rq
+               JOIN {kahoodle_question_versions} qv ON qv.id = rq.questionversionid
+              WHERE rq.roundid = ?
+           ORDER BY rq.sortorder",
+            [$round->get_id()]
+        );
+        // The chance that ten questions keep their order is less than one in three million.
+        $this->assertNotEquals($expected, $texts);
+        $this->assertEqualsCanonicalizing($expected, $texts);
+
+        // The game plays the questions in the new order.
+        $stages = $round->get_all_stages();
+        $this->assertEquals($texts[0], $stages[1]->get_round_question()->get_data()->questiontext);
+    }
+
+    /**
      * Test that start_game is a no-op if the round is already in lobby (race condition guard)
      */
     public function test_start_game_already_started(): void {

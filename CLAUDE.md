@@ -527,6 +527,10 @@ Multiple choice questions with 2-8 answer options.
 - Requires 2-8 options
 - Exactly one option must be marked as correct
 
+**Shuffled answers:** each option in the template data has `optionnumber` (its place in `questionconfig`, which the
+participant sends and the response stores) and `position` (where it is shown, which sets its colour and letter). Without
+shuffling the two are the same. The all-rounds statistics never shuffle.
+
 ### Report Builder Components
 
 The plugin uses Moodle Report Builder for displaying tabular data with filtering, sorting, and export capabilities.
@@ -834,6 +838,11 @@ Main activity configuration table.
 - `questionresultsduration`: Default results display time (10s)
 - `maxpoints`: Maximum points for fastest correct answer (1000)
 - `minpoints`: Minimum points for slowest correct answer (500)
+- `displayoptions`: JSON with on/off options; `constants::DISPLAY_OPTIONS` lists the keys and their built-in defaults, and `instance::get_display_options()` (or `round::get_display_options()`) reads them. The form and the web services take each option as a separate field, and `instance::create_instance()`/`update_instance()` pack them, keeping stored options that are not given. New activities take the options they are not given from the plugin settings of the same names (`instance::get_default_display_options()`); an activity without stored options (created before the field existed, or restored from an old backup) uses the built-in defaults:
+  - `showanswercount`: Show the facilitator how many participants have answered the open question (0)
+  - `autoadvance`: Move on to the results one second after all participants have answered, unless the facilitator has paused (0)
+  - `shufflequestions`: Rewrite the round's `sortorder` in a random order when the game starts (0); the next prepared round copies that order
+  - `shuffleanswers`: Show the multichoice options in a random order that is the same for everyone in a round, computed from the round question id (0)
 
 **Question Format Modes:**
 - **Plain text (0)**: Simple textarea (max 300 chars) + optional single image upload. Provides consistent display across devices.
@@ -947,7 +956,7 @@ The plugin uses `tool_realtime` for real-time communication between clients and 
 ```
 Facilitator Channel (area='facilitator', itemid=roundid)
 ├── Facilitators subscribe here
-├── Receives: stage changes, participant list updates
+├── Receives: stage changes, participant list updates, answer counts
 └── Sends: advance, get_current
 
 Game Channel (area='game', itemid=roundid)
@@ -967,6 +976,7 @@ Participant Channel (area='participant', itemid=participantid)
 - Used by teachers to control the game flow
 - Actions: `advance` (go to next stage), `get_current` (get current stage data)
 - Notifications include full stage data with template and template data
+- After each answer, a short `answerprogress` notification (stage signature, answered, total) updates the counter on the question screen without re-rendering it, and moves the game on one second after the last answer. It is sent only when the activity's `showanswercount` or `autoadvance` setting is on
 
 **Game Channel:**
 - Broadcast channel for all participants in a round
@@ -1212,7 +1222,7 @@ Stages are identified by signature strings used in the behat step and in `data-s
 
 #### Custom Behat Steps (`tests/behat/behat_mod_kahoodle.php`)
 
-Three custom steps are available:
+Custom steps include:
 
 1. **Advance round to a specific stage:**
    ```gherkin
@@ -1231,6 +1241,12 @@ Three custom steps are available:
    When "student1" joins the kahoodle "Test Kahoodle"
    ```
    Calls `participants::join_round()` as the specified user. Triggers the realtime notification so the facilitator overlay updates. Uses real name identity mode by default.
+
+4. **Answer the current question as a participant:**
+   ```gherkin
+   When "student1" answers "2" in the kahoodle "Test Kahoodle"
+   ```
+   Calls `responses::record_answer()` for the user's participant, so the facilitator's answer counter updates. Not for the fully anonymous mode.
 
 #### Behat Data Generator (`tests/generator/behat_mod_kahoodle_generator.php`)
 

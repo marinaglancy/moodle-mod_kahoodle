@@ -185,6 +185,73 @@ Feature: Facilitator game control
     When the kahoodle "Test Kahoodle" round stage is "archived"
     And I wait until "The activity has finished." "text" exists
 
+  Scenario: Teacher sees how many participants have answered the question
+    Given the following "activities" exist:
+      | activity | name          | course | idnumber  | questionduration | showanswercount |
+      | kahoodle | Slow Kahoodle | C1     | kahoodle2 | 120              | 1               |
+    And the following "mod_kahoodle > questions" exist:
+      | kahoodle      | questiontext                   | questionconfig         |
+      | Slow Kahoodle | What is the capital of France? | London\n*Paris\nBerlin |
+    And the kahoodle "Slow Kahoodle" round stage is "lobby"
+    And "student1" joins the kahoodle "Slow Kahoodle"
+    And "student2" joins the kahoodle "Slow Kahoodle"
+    And the kahoodle "Slow Kahoodle" round stage is "question-1"
+    When I log in as "teacher1"
+    And I am on the "Slow Kahoodle" "kahoodle activity" page
+    And I wait until ".mod_kahoodle-overlay [data-stage='question']" "css_element" exists
+    Then I should see "0/2 answered" in the ".mod_kahoodle-overlay" "css_element"
+    # The counter updates as answers arrive.
+    When "student1" answers "2" in the kahoodle "Slow Kahoodle"
+    Then I should see "1/2 answered" in the ".mod_kahoodle-overlay" "css_element"
+    # The page shows the same count after a reload.
+    When I reload the page
+    And I wait until ".mod_kahoodle-overlay [data-stage='question']" "css_element" exists
+    Then I should see "1/2 answered" in the ".mod_kahoodle-overlay" "css_element"
+    When "student2" answers "1" in the kahoodle "Slow Kahoodle"
+    Then I should see "2/2 answered" in the ".mod_kahoodle-overlay" "css_element"
+    # The results stage does not show the counter.
+    When I click on "[data-action='next']" "css_element"
+    And I wait until ".mod_kahoodle-overlay [data-stage='results']" "css_element" exists
+    Then I should not see "2/2 answered"
+    # Make sure all php polling requests are finished before the end of the test
+    When the kahoodle "Slow Kahoodle" round stage is "archived"
+    And I wait until "The activity has finished." "text" exists
+
+  Scenario: Game moves on when everyone has answered unless the teacher has paused it
+    Given the following "activities" exist:
+      | activity | name          | course | idnumber  | questionduration | showanswercount | autoadvance |
+      | kahoodle | Auto Kahoodle | C1     | kahoodle2 | 120              | 0               | 1           |
+    And the following "mod_kahoodle > questions" exist:
+      | kahoodle      | questiontext                   | questionconfig         |
+      | Auto Kahoodle | What is the capital of France? | London\n*Paris\nBerlin |
+      | Auto Kahoodle | What is 2 + 2?                 | 3\n*4\n5               |
+    And the kahoodle "Auto Kahoodle" round stage is "lobby"
+    And "student1" joins the kahoodle "Auto Kahoodle"
+    And "student2" joins the kahoodle "Auto Kahoodle"
+    And the kahoodle "Auto Kahoodle" round stage is "question-1"
+    When I log in as "teacher1"
+    And I am on the "Auto Kahoodle" "kahoodle activity" page
+    And I wait until ".mod_kahoodle-overlay [data-stage='question']" "css_element" exists
+    # The activity does not show the answer count.
+    Then ".mod_kahoodle-answer-progress" "css_element" should not exist
+    # While the teacher has paused the game it does not move on.
+    When I click on "[data-action='pause']" "css_element"
+    And "student1" answers "2" in the kahoodle "Auto Kahoodle"
+    And "student2" answers "1" in the kahoodle "Auto Kahoodle"
+    And I wait "2" seconds
+    Then ".mod_kahoodle-overlay [data-stage='question']" "css_element" should exist
+    # In the next question the game moves on once the last participant has answered.
+    When the kahoodle "Auto Kahoodle" round stage is "question-2"
+    Then I should see "What is 2 + 2?" in the ".mod_kahoodle-overlay [data-stage='question']" "css_element"
+    When "student1" answers "2" in the kahoodle "Auto Kahoodle"
+    And I wait "2" seconds
+    Then ".mod_kahoodle-overlay [data-stage='question']" "css_element" should exist
+    When "student2" answers "1" in the kahoodle "Auto Kahoodle"
+    Then I wait until ".mod_kahoodle-overlay [data-stage='results']" "css_element" exists
+    # Make sure all php polling requests are finished before the end of the test
+    When the kahoodle "Auto Kahoodle" round stage is "archived"
+    And I wait until "The activity has finished." "text" exists
+
   Scenario: Teacher sees revision stage with leaderboard and finish button
     Given the kahoodle "Test Kahoodle" round stage is "lobby"
     And the following "mod_kahoodle > participants" exist:

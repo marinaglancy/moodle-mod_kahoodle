@@ -70,6 +70,7 @@ final class backup_restore_test extends advanced_testcase {
             'questionduration' => 20,
             'maxpoints' => 800,
             'minpoints' => 400,
+            'shuffleanswers' => 1,
         ]);
 
         // Create questions in the first round (preparation stage).
@@ -180,6 +181,7 @@ final class backup_restore_test extends advanced_testcase {
         $this->assertEquals(20, $newkahoodle->questionduration);
         $this->assertEquals(800, $newkahoodle->maxpoints);
         $this->assertEquals(400, $newkahoodle->minpoints);
+        $this->assertEquals(1, \mod_kahoodle\local\game\instance::get_display_options($newkahoodle)['shuffleanswers']);
 
         // Verify all rounds are restored.
         $newrounds = $DB->count_records('kahoodle_rounds', ['kahoodleid' => $newkahoodle->id]);
