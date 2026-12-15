@@ -53,7 +53,7 @@ class round_question {
         $fields = array_merge(
             ["rq.id", "rq.roundid", "rq.questionversionid", "rq.sortorder", "rq.timecreated", "rq.timemodified"],
             array_map(fn($field) => "rq.$field", constants::FIELDS_ROUND_QUESTION),
-            ["qv.questionid", "qv.version"],
+            ["rq.displaystate", "qv.questionid", "qv.version"],
             array_map(fn($field) => "qv.$field", constants::FIELDS_QUESTION_VERSION),
             ["q.kahoodleid", "q.questiontype"],
             ['k.questionformat'] // Kahoodle field needed to determine question text format.
@@ -165,6 +165,7 @@ class round_question {
             'kahoodleid' => $round->get_kahoodleid(),
             'questiontype' => $type->get_type(),
             'questionformat' => $round->get_kahoodle()->questionformat,
+            'displaystate' => null,
         ];
         foreach (constants::FIELDS_ROUND_QUESTION as $field) {
             $record->$field = null;

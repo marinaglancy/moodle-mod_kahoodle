@@ -19,6 +19,7 @@ namespace mod_kahoodle\local\questiontypes;
 use mod_kahoodle\constants;
 use mod_kahoodle\local\entities\participant;
 use mod_kahoodle\local\entities\round_question;
+use mod_kahoodle\local\game\progress;
 use mod_kahoodle\local\game\questions;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_kahoodle\local\questiontypes\multichoice::class)]
@@ -340,12 +341,15 @@ final class multichoice_test extends \advanced_testcase {
     public function test_export_template_data_shuffled(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
-        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shuffleanswers' => 1]);
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
         $rq = $this->get_generator()->create_question([
             'kahoodleid' => $kahoodle->id,
             'questiontext' => 'Test question',
             'questionconfig' => "A1\n*A2\nA3\nA4\nA5\nA6\nA7\nA8",
+            'displayoptions' => json_encode(['shuffleanswers' => 1]),
         ]);
+        progress::start_game($rq->get_round());
+        $rq = round_question::create_from_round_question_id($rq->get_id());
         $user = $this->getDataGenerator()->create_user();
         $participantid = $this->get_generator()->create_participant([
             'roundid' => $rq->get_round()->get_id(),
@@ -384,6 +388,71 @@ final class multichoice_test extends \advanced_testcase {
             $this->assertEquals($option['optionnumber'] == 2, $option['iscorrect']);
             $this->assertEquals($option['optionnumber'] == 2 ? 1 : 0, $option['count']);
         }
+    }
+
+    /**
+     * New questions take the display options from the plugin settings, and the round saves the order of the answers
+     */
+    public function test_display_options(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('multichoice_shuffleanswers', 1, 'mod_kahoodle');
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
+        $shuffled = $this->get_generator()->create_question(['kahoodleid' => $kahoodle->id, 'questiontext' => 'One']);
+        $kept = $this->get_generator()->create_question(['kahoodleid' => $kahoodle->id, 'questiontext' => 'Two',
+            'displayoptions' => json_encode(['shuffleanswers' => 0])]);
+        $mc = new multichoice();
+        $this->assertEquals(['shuffleanswers' => 1], $mc->get_display_options($shuffled));
+        $this->assertEquals(['shuffleanswers' => 0], $mc->get_display_options($kept));
+
+        // A question without stored options does not shuffle.
+        $DB->set_field('kahoodle_question_versions', 'displayoptions', null, ['id' => $kept->get_data()->questionversionid]);
+        $kept = round_question::create_from_round_question_id($kept->get_id());
+        $this->assertEquals(['shuffleanswers' => 0], $mc->get_display_options($kept));
+
+        // The question type cleans the given options and ignores the ones it does not have.
+        questions::edit_question($kept, (object)['displayoptions' => '{"shuffleanswers":"yes","colour":"red"}']);
+        $kept = round_question::create_from_round_question_id($kept->get_id());
+        $this->assertSame('{"shuffleanswers":1}', $kept->get_data()->displayoptions);
+        questions::edit_question($kept, (object)['shuffleanswers' => 0]);
+        $kept = round_question::create_from_round_question_id($kept->get_id());
+        $this->assertEquals(['shuffleanswers' => 0], $mc->get_display_options($kept));
+        $DB->set_field('kahoodle_question_versions', 'displayoptions', null, ['id' => $kept->get_data()->questionversionid]);
+        $kept = round_question::create_from_round_question_id($kept->get_id());
+
+        // Saving the same option again does not change the question.
+        questions::edit_question($kept, (object)['shuffleanswers' => 0]);
+        $versionid = $kept->get_data()->questionversionid;
+        $this->assertNull($DB->get_field('kahoodle_question_versions', 'displayoptions', ['id' => $versionid]));
+
+        // The round saves an order for the shuffled question only.
+        progress::start_game($shuffled->get_round());
+        $state = $DB->get_field('kahoodle_round_questions', 'displaystate', ['id' => $shuffled->get_id()]);
+        $this->assertEqualsCanonicalizing([0, 1, 2], json_decode($state, true)['order']);
+        $this->assertNull($DB->get_field('kahoodle_round_questions', 'displaystate', ['id' => $kept->get_id()]));
+
+        // Changing the option during the round does not change the order of the round.
+        $shuffled = round_question::create_from_round_question_id($shuffled->get_id());
+        questions::edit_question($shuffled, (object)['shuffleanswers' => 0]);
+        $this->assertEquals($state, $DB->get_field('kahoodle_round_questions', 'displaystate', ['id' => $shuffled->get_id()]));
+
+        // The next round starts without a saved order.
+        $newround = $shuffled->get_round()->duplicate();
+        $saved = $DB->count_records_select('kahoodle_round_questions', 'roundid = ? AND displaystate IS NOT NULL', [
+            $newround->get_id(),
+        ]);
+        $this->assertEquals(0, $saved);
+    }
+
+    /**
+     * Display options given as anything but a JSON object are refused
+     */
+    public function test_display_options_invalid(): void {
+        $this->resetAfterTest();
+        $rq = $this->create_question_with_config("A\n*B\nC");
+        $this->expectException(\moodle_exception::class);
+        questions::edit_question($rq, (object)['displayoptions' => '1']);
     }
 
     /**

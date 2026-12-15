@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Web service clients can set and read whether the course page shows the activity description.
 - An activity setting shows the facilitator how many participants have answered the open question, for example "18/22 answered" #8
 - An activity setting moves the game on to the results as soon as everyone has answered #8
-- Activity settings shuffle the questions and the answer options in each round #2
-- The plugin settings set the defaults of these four activity settings for new activities.
+- An activity setting shuffles the questions in each round, and a question setting shuffles its answers #2
+- The plugin settings set the defaults of these settings for new activities and questions.
 
 ### Changed
 - The web service functions carry the AI agent's new function tags, which placement function rules filter on.

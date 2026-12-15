@@ -70,6 +70,7 @@ class question_pre_update extends external_api {
                 'questionformat' => (int)$data->questionformat,
                 'questiontext' => $data->questiontext,
                 'questionconfig' => (string)$data->questionconfig,
+                'displayoptions' => helper::displayoptions_json($roundquestion),
                 'images' => array_values(array_map(fn($file) => [
                     'filename' => $file->get_filename(),
                     'fileurl' => \moodle_url::make_pluginfile_url(
@@ -115,6 +116,7 @@ class question_pre_update extends external_api {
                     'Question text as stored, with @@PLUGINFILE@@ for embedded files'
                 ),
                 'questionconfig' => new external_value(PARAM_RAW, 'Type-specific configuration as stored'),
+                'displayoptions' => new external_value(PARAM_RAW, 'Display options of the question as a JSON object'),
                 'images' => new external_multiple_structure(new external_single_structure([
                     'filename' => new external_value(PARAM_FILE, 'File name'),
                     'fileurl' => new external_value(PARAM_URL, 'File URL'),

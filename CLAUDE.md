@@ -527,11 +527,12 @@ Multiple choice questions with 2-8 answer options.
 - Requires 2-8 options
 - Exactly one option must be marked as correct
 
-**Shuffled answers:** each option in the facilitator's template data has `optionnumber` (its place in `questionconfig`,
-which the response stores) and `position` (where it is shown, which sets its colour and letter). Without shuffling the
-two are the same. The participant's data numbers the options by `position` only, so that the page does not tell the
-order in which they were entered, and `normalise_response()` maps the place the participant sends back to the option
-number. The all-rounds statistics never shuffle.
+**Shuffled answers:** a question's `shuffleanswers` display option makes the round save a random order in
+`displaystate` when it starts. Each option in the facilitator's template data has `optionnumber` (its place in
+`questionconfig`, which the response stores) and `position` (where it is shown, which sets its colour and letter).
+Without shuffling the two are the same. The participant's data numbers the options by `position` only, so that the page
+does not tell the order in which they were entered, and `normalise_response()` maps the place the participant sends
+back to the option number with the saved order. The all-rounds statistics never shuffle.
 
 ### Report Builder Components
 
@@ -710,7 +711,9 @@ Rules that are easy to break:
   so the agent starts with them disabled.
 - **`skills/mod_kahoodle_questions.json`** is a skill the AI agent loads when it writes questions. Do not repeat in it what
   the function and parameter descriptions already say.
-- `questionconfig` is described per installed question type by `questiontypes\base::get_config_description()`.
+- `questionconfig` is described per installed question type by `questiontypes\base::get_config_description()`,
+  and `displayoptions` (a JSON object) by `get_display_options_description()`, so a new type adds options without
+  changing the functions.
 
 ### Round-Based Gameplay
 
@@ -844,7 +847,6 @@ Main activity configuration table.
   - `showanswercount`: Show the facilitator how many participants have answered the open question (0)
   - `autoadvance`: Move on to the results one second after all participants have answered, unless the facilitator has paused (0)
   - `shufflequestions`: Rewrite the round's `sortorder` in a random order when the game starts (0); the next prepared round copies that order
-  - `shuffleanswers`: Show the multichoice options in a random order that is the same for everyone in a round, computed from the round question id (0)
 
 **Question Format Modes:**
 - **Plain text (0)**: Simple textarea (max 300 chars) + optional single image upload. Provides consistent display across devices.
@@ -867,6 +869,7 @@ Stores all versions of question content. Questions can be edited, creating new v
 - `version`: Version number (increments with each edit)
 - `questiontext`: Question text content (format determined by kahoodle.questionformat)
 - `questionconfig`: JSON for question-specific settings (e.g., answer options for multichoice)
+- `displayoptions`: JSON with the display options of the question type, such as `shuffleanswers` for multichoice. The question type owns their names and values: `get_default_display_options()` gives the options of a new question (multichoice reads its plugin setting `multichoice_shuffleanswers`, which its `add_default_settings()` adds), `get_display_options()` reads the stored ones, and `clean_display_options()` cleans what the form or a web service gives. The form takes each option as a field, the web services as a JSON object, and `base::sanitize_data()` packs them, keeping stored options that are not given and leaving the field out when nothing changes, so no new version is made
 - `islast`: 1 if this is the latest version of the question, 0 otherwise (maintained by questions API)
 - `timecreated`, `timemodified`: Timestamps
 
@@ -901,6 +904,7 @@ Links questions to rounds with per-round overrides and statistics.
 - `questionresultsduration`: Override activity default (NULL = use default)
 - `maxpoints`: Override activity default (NULL = use default)
 - `minpoints`: Override activity default (NULL = use default)
+- `displaystate`: JSON state of the question type for this round, such as the order of shuffled answers. `progress::start_game()` saves it through `base::get_round_display_state()`, and it does not change during the round, also when the question is edited. NULL in rounds that have not started (`round::duplicate()` does not copy it, a restore without user data clears it). Not in `FIELDS_ROUND_QUESTION`, because it is not a setting
 - `timecreated`, `timemodified`: Timestamps
 
 **Why per-round settings?** Facilitators can run "practice rounds" with more time or "speed rounds" with less time using the same questions.

@@ -169,7 +169,7 @@ final class modules_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
         $kahoodle = $this->getDataGenerator()->create_module('kahoodle', [
             'course' => $course->id, 'name' => 'Before', 'intro' => '<p>Intro</p>', 'questionduration' => 25,
-            'shuffleanswers' => 1]);
+            'shufflequestions' => 1]);
 
         $before = self::call('mod_kahoodle_pre_update', ['cmid' => $kahoodle->cmid]);
         $this->assertSame('Before', $before['name']);
@@ -180,12 +180,13 @@ final class modules_test extends \advanced_testcase {
         $this->assertTrue($before['lastroundeditable']);
         $this->assertSame(0, $before['questioncount']);
         $this->assertSame(0, $before['showanswercount']);
-        $this->assertSame(1, $before['shuffleanswers']);
-        $this->assertSame(0, $before['shufflequestions']);
+        $this->assertSame(0, $before['autoadvance']);
+        $this->assertSame(1, $before['shufflequestions']);
+        $this->assertArrayNotHasKey('shuffleanswers', $before);
 
         self::call('mod_kahoodle_update_module', [
             'cmid' => $kahoodle->cmid, 'name' => 'After', 'maxpoints' => 3000, 'tags' => ['quiz'], 'showdescription' => true,
-            'showanswercount' => 1, 'shufflequestions' => 1]);
+            'showanswercount' => 1, 'autoadvance' => 1]);
 
         $after = self::call('mod_kahoodle_pre_update', ['cmid' => $kahoodle->cmid]);
         $this->assertSame('After', $after['name']);
@@ -193,10 +194,10 @@ final class modules_test extends \advanced_testcase {
         $this->assertSame(['quiz'], $after['tags']);
         $this->assertTrue($after['showdescription']);
         $this->assertSame(1, $after['showanswercount']);
-        $this->assertSame(1, $after['shufflequestions']);
+        $this->assertSame(1, $after['autoadvance']);
         // The display options that were not given keep their values.
         $changed = ['name' => 1, 'maxpoints' => 1, 'tags' => 1, 'showdescription' => 1, 'showanswercount' => 1,
-            'shufflequestions' => 1];
+            'autoadvance' => 1];
         $unchanged = array_diff_key($before, $changed);
         $this->assertSame($unchanged, array_intersect_key($after, $unchanged));
     }

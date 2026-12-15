@@ -47,4 +47,13 @@ if ($ADMIN->fulltree) {
             $default
         ));
     }
+
+    $settings->add(new admin_setting_heading(
+        'mod_kahoodle/defaultquestionsettings',
+        get_string('defaultquestionsettings', 'mod_kahoodle'),
+        get_string('defaultquestionsettings_desc', 'mod_kahoodle')
+    ));
+    foreach (\mod_kahoodle\local\game\questions::get_question_types() as $type) {
+        $type->add_default_settings($settings);
+    }
 }

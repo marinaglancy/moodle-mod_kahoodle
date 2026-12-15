@@ -331,6 +331,9 @@ class question extends dynamic_form {
         }
 
         $questiondata->questionconfig = !empty($data->questionconfig) ? $data->questionconfig : null;
+        foreach (array_keys($roundquestion->get_question_type()->get_default_display_options()) as $name) {
+            $questiondata->$name = $data->$name ?? null;
+        }
 
         // Behavior overrides (null if empty to use defaults).
         $questiondata->maxpoints = strlen("" . $data->maxpoints) ? (int)$data->maxpoints : null;
@@ -413,6 +416,8 @@ class question extends dynamic_form {
         $data['questionpreviewduration'] = $version->questionpreviewduration;
         $data['questionduration'] = $version->questionduration;
         $data['questionresultsduration'] = $version->questionresultsduration;
+        $type = $roundquestion->get_question_type();
+        $data += $roundquestion->get_id() ? $type->get_display_options($roundquestion) : $type->get_default_display_options();
 
         $this->set_data($data);
     }

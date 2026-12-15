@@ -35,13 +35,11 @@ class constants {
      * - showanswercount: show the facilitator how many participants have answered the open question
      * - autoadvance: move on to the results one second after all participants have answered
      * - shufflequestions: put the questions in a random order when a round starts
-     * - shuffleanswers: show the answer options of each question in a random order, the same for everyone in a round
      */
     public const DISPLAY_OPTIONS = [
         'showanswercount' => 0,
         'autoadvance' => 0,
         'shufflequestions' => 0,
-        'shuffleanswers' => 0,
     ];
 
     /** @var int Default lobby duration in seconds (5 minutes) */
@@ -140,9 +138,13 @@ class constants {
     public const FIELDS_QUESTION_VERSION = [
         'questiontext',
         'questionconfig',
+        'displayoptions',
     ];
 
-    /** @var array Fields in the table kahoodle_round_questions, except for primary/foreign keys, sortorder, time stamps */
+    /**
+     * @var array Fields in the table kahoodle_round_questions, except for primary/foreign keys, sortorder, time stamps
+     *     and displaystate, which the question type saves when the round starts
+     */
     public const FIELDS_ROUND_QUESTION = [
         'questionpreviewduration',
         'questionduration',

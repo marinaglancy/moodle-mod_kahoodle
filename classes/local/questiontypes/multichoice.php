@@ -50,6 +50,79 @@ class multichoice extends base {
     }
 
     /**
+     * Display options of multiple choice questions, for the descriptions of the web service functions
+     *
+     * @return string
+     */
+    public function get_display_options_description(): string {
+        return '"shuffleanswers": 1 shows the answers in a random order, a new one in each round, ' .
+            '0 shows them in the order they are written.';
+    }
+
+    /**
+     * Display options of a new multiple choice question, from the plugin settings
+     *
+     * @return int[]
+     */
+    public function get_default_display_options(): array {
+        return ['shuffleanswers' => (int)!empty(get_config('mod_kahoodle', 'multichoice_shuffleanswers'))];
+    }
+
+    /**
+     * Display options of a multiple choice question; an option that is not stored is off
+     *
+     * @param round_question $roundquestion
+     * @return int[]
+     */
+    public function get_display_options(round_question $roundquestion): array {
+        $stored = $this->get_stored_display_options($roundquestion);
+        return array_replace(['shuffleanswers' => 0], $this->clean_display_options($stored));
+    }
+
+    /**
+     * Cleans the display options of a multiple choice question
+     *
+     * @param array $options
+     * @return int[]
+     */
+    public function clean_display_options(array $options): array {
+        $cleaned = [];
+        if (array_key_exists('shuffleanswers', $options)) {
+            $cleaned['shuffleanswers'] = (int)clean_param($options['shuffleanswers'], PARAM_BOOL);
+        }
+        return $cleaned;
+    }
+
+    /**
+     * Adds the plugin setting for shuffling the answers of new multiple choice questions
+     *
+     * @param \admin_settingpage $settings
+     */
+    public function add_default_settings(\admin_settingpage $settings): void {
+        $settings->add(new \admin_setting_configcheckbox(
+            'mod_kahoodle/multichoice_shuffleanswers',
+            get_string('shuffleanswers', 'mod_kahoodle'),
+            get_string('shuffleanswers_help', 'mod_kahoodle'),
+            0
+        ));
+    }
+
+    /**
+     * The order of the answers in the round, when they are shuffled
+     *
+     * @param round_question $roundquestion
+     * @return string|null
+     */
+    public function get_round_display_state(round_question $roundquestion): ?string {
+        if (!$this->get_display_options($roundquestion)['shuffleanswers']) {
+            return null;
+        }
+        $order = array_keys($this->get_answers_options($roundquestion->get_data()->questionconfig));
+        shuffle($order);
+        return json_encode(['order' => $order]);
+    }
+
+    /**
      * Type-specific data sanitization
      *
      * @param round_question $roundquestion
@@ -108,6 +181,13 @@ class multichoice extends base {
         $mform->setType('questionconfig', PARAM_RAW);
         $mform->addHelpButton('questionconfig', 'multichoice_answers', 'mod_kahoodle');
         $mform->addRule('questionconfig', get_string('required'), 'required', null, 'client');
+
+        $mform->addElement(
+            'advcheckbox',
+            'shuffleanswers',
+            get_string('shuffleanswers', 'mod_kahoodle'),
+            get_string('shuffleanswers_help', 'mod_kahoodle')
+        );
     }
 
     /**
@@ -246,9 +326,8 @@ class multichoice extends base {
     /**
      * Order in which the answer options are shown
      *
-     * When the activity shuffles answers, the order is random, but always the same for a question in a round,
-     * so the facilitator and every participant see the same order. The statistics of all rounds keep the order
-     * in which the options were entered.
+     * Shuffled answers follow the order saved for the round when it started. The statistics of all rounds keep the
+     * order in which the options were entered.
      *
      * @param round_question $roundquestion
      * @param int $count Number of answer options
@@ -256,12 +335,18 @@ class multichoice extends base {
      */
     protected function get_display_order(round_question $roundquestion, int $count): array {
         $order = range(0, $count - 1);
-        $round = $roundquestion->get_round();
-        if (!($round instanceof statistics) && $round->get_display_options()['shuffleanswers']) {
-            $seed = $roundquestion->get_id();
-            usort($order, fn($a, $b) => strcmp(sha1("{$seed}-{$a}"), sha1("{$seed}-{$b}")));
+        if ($roundquestion->get_round() instanceof statistics) {
+            return $order;
         }
-        return $order;
+        $saved = json_decode($roundquestion->get_data()->displaystate ?? '', true)['order'] ?? null;
+        if (!is_array($saved)) {
+            return $order;
+        }
+        $saved = array_map('intval', $saved);
+        $sorted = $saved;
+        sort($sorted);
+        // An edit during the round can change the number of options; then they are shown as entered.
+        return $sorted === $order ? $saved : $order;
     }
 
     /**

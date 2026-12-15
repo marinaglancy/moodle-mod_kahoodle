@@ -48,6 +48,7 @@
         <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Version number, increments with each edit"/>
         <FIELD NAME="questiontext" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="questionconfig" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Type-specific settings (list of options, etc)"/>
+        <FIELD NAME="displayoptions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON-encoded display options of the question type, such as shuffling the answers"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="islast" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 if this is the latest version of the question, 0 otherwise"/>
@@ -89,6 +90,7 @@
         <FIELD NAME="questionresultsduration" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Override default, NULL means use activity default"/>
         <FIELD NAME="maxpoints" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Override default, NULL means use activity default"/>
         <FIELD NAME="minpoints" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Override default, NULL means use activity default"/>
+        <FIELD NAME="displaystate" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON-encoded state of the question type for this round, such as the order of the answers, saved when the round starts"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>

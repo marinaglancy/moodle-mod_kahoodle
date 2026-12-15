@@ -82,6 +82,7 @@ class get_questions extends external_api {
             if ($includedetails) {
                 $question += [
                     'questionconfig' => (string)$data->questionconfig,
+                    'displayoptions' => helper::displayoptions_json($roundquestion),
                     'questionpreviewduration' => $roundquestion->get_stage_duration(constants::STAGE_QUESTION_PREVIEW),
                     'questionduration' => $roundquestion->get_stage_duration(constants::STAGE_QUESTION),
                     'questionresultsduration' => $roundquestion->get_stage_duration(constants::STAGE_QUESTION_RESULTS),
@@ -122,6 +123,11 @@ class get_questions extends external_api {
                 'questiontype' => new external_value(PARAM_ALPHANUMEXT, 'Question type'),
                 'questiontext' => new external_value(PARAM_TEXT, 'Question text as plain text'),
                 'questionconfig' => new external_value(PARAM_RAW, 'Type-specific configuration', VALUE_OPTIONAL),
+                'displayoptions' => new external_value(
+                    PARAM_RAW,
+                    'Display options of the question as a JSON object',
+                    VALUE_OPTIONAL
+                ),
                 'questionpreviewduration' => new external_value(
                     PARAM_INT,
                     'Seconds the question is shown before answers open',

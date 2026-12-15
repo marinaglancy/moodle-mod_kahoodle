@@ -120,6 +120,34 @@ class helper {
     }
 
     /**
+     * Description of the displayoptions parameter, listing the options of every installed question type
+     *
+     * @param string $suffix Appended to the description, for example what happens to the options that are not given
+     * @return string
+     */
+    public static function displayoptions_description(string $suffix): string {
+        $lines = [];
+        foreach (\mod_kahoodle\local\game\questions::get_question_types() as $type) {
+            $description = $type->get_display_options_description();
+            if ($description !== '') {
+                $lines[] = '- ' . $type->get_type() . ': ' . $description;
+            }
+        }
+        return "Display options of the question as a JSON object. The options depend on the question type:\n" .
+            implode("\n", $lines) . "\n" . $suffix;
+    }
+
+    /**
+     * Display options of a question as the web service functions return them
+     *
+     * @param round_question $roundquestion
+     * @return string JSON object
+     */
+    public static function displayoptions_json(round_question $roundquestion): string {
+        return json_encode((object)$roundquestion->get_question_type()->get_display_options($roundquestion));
+    }
+
+    /**
      * Description of the questiontype parameter, listing the installed question types
      *
      * @return string
@@ -272,13 +300,6 @@ class helper {
                 'Whether the questions are put in a random order when a round starts: 1 = yes, 0 = no.',
                 $optional,
                 $default($displaydefaults['shufflequestions'])
-            ),
-            'shuffleanswers' => new external_value(
-                PARAM_INT,
-                'Whether the answer options of each question are shown in a random order, the same for everyone ' .
-                'in a round: 1 = yes, 0 = no.',
-                $optional,
-                $default($displaydefaults['shuffleanswers'])
             ),
         ];
     }

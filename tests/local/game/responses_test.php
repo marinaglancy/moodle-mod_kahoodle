@@ -262,17 +262,13 @@ final class responses_test extends \advanced_testcase {
         $this->resetAfterTest();
 
         [$round, $participant, $sig] = $this->setup_round_at_question_stage();
-        $options = json_encode(['shuffleanswers' => 1]);
-        $DB->set_field('kahoodle', 'displayoptions', $options, ['id' => $round->get_kahoodleid()]);
+        // The round shows the third option first, then the first and the second; the second is correct.
+        $rqid = $round->get_current_stage()->get_round_question()->get_id();
+        $DB->set_field('kahoodle_round_questions', 'displaystate', json_encode(['order' => [2, 0, 1]]), ['id' => $rqid]);
         $round = round::create_from_id($round->get_id());
         $participant = $round->get_participant_by_id($participant->get_id());
 
-        // The facilitator's screen shows the options in the order the participants see them.
-        $rq = $round->get_current_stage()->get_round_question();
-        $data = $rq->get_question_type()->export_template_data($rq, constants::STAGE_QUESTION);
-        $place = array_search(2, array_column($data['options'], 'optionnumber')) + 1;
-
-        responses::record_answer($participant, (string)$place, $sig);
+        responses::record_answer($participant, '3', $sig);
         $response = $DB->get_record('kahoodle_responses', ['participantid' => $participant->get_id()], '*', MUST_EXIST);
         $this->assertEquals('2', $response->response);
         $this->assertEquals(1, $response->iscorrect);

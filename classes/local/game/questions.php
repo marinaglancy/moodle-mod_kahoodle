@@ -798,6 +798,24 @@ class questions {
     }
 
     /**
+     * Save the state of each question for a round that starts, such as the order of shuffled answers
+     *
+     * @param round $round
+     * @return void
+     */
+    public static function save_round_display_state(round $round): void {
+        global $DB;
+
+        foreach (round_question::get_all_questions_for_round($round) as $roundquestion) {
+            $state = $roundquestion->get_question_type()->get_round_display_state($roundquestion);
+            if ($state !== null) {
+                $DB->set_field('kahoodle_round_questions', 'displaystate', $state, ['id' => $roundquestion->get_id()]);
+            }
+        }
+        $round->clear_questions_cache();
+    }
+
+    /**
      * Fix sortorder for questions in a round
      *
      * Renumbers questions sequentially (1, 2, 3, ...) based on their current order.

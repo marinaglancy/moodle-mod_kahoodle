@@ -66,7 +66,6 @@ class update_module extends external_api {
      * @param int|null $showanswercount
      * @param int|null $autoadvance
      * @param int|null $shufflequestions
-     * @param int|null $shuffleanswers
      * @return array
      */
     public static function execute(
@@ -91,8 +90,7 @@ class update_module extends external_api {
         ?int $minpoints = null,
         ?int $showanswercount = null,
         ?int $autoadvance = null,
-        ?int $shufflequestions = null,
-        ?int $shuffleanswers = null
+        ?int $shufflequestions = null
     ): array {
         global $CFG;
         require_once($CFG->dirroot . '/course/modlib.php');
@@ -120,7 +118,6 @@ class update_module extends external_api {
             'showanswercount' => $showanswercount,
             'autoadvance' => $autoadvance,
             'shufflequestions' => $shufflequestions,
-            'shuffleanswers' => $shuffleanswers,
         ]), fn($value) => $value !== null);
         [$cm, $context] = helper::validate_cm($params['cmid']);
         require_capability('moodle/course:manageactivities', $context);

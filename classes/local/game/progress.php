@@ -46,6 +46,7 @@ class progress {
         if ($round->get_display_options()['shufflequestions']) {
             questions::shuffle_round_questions($round);
         }
+        questions::save_round_display_state($round);
 
         $stages = $round->get_all_stages();
         $firststage = reset($stages);

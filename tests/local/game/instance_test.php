@@ -168,14 +168,14 @@ final class instance_test extends \advanced_testcase {
         $DB->set_field('kahoodle', 'displayoptions', null, ['id' => $old->id]);
 
         set_config('showanswercount', 1, 'mod_kahoodle');
-        set_config('shuffleanswers', 1, 'mod_kahoodle');
-        $expected = ['showanswercount' => 1, 'shuffleanswers' => 1] + constants::DISPLAY_OPTIONS;
+        set_config('shufflequestions', 1, 'mod_kahoodle');
+        $expected = ['showanswercount' => 1, 'shufflequestions' => 1] + constants::DISPLAY_OPTIONS;
         $this->assertEquals($expected, instance::get_default_display_options());
 
         // A new activity takes the site defaults, except for the options it is given.
-        $new = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shuffleanswers' => 0]);
+        $new = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shufflequestions' => 0]);
         $record = $DB->get_record('kahoodle', ['id' => $new->id]);
-        $this->assertEquals(['shuffleanswers' => 0] + $expected, instance::get_display_options($record));
+        $this->assertEquals(['shufflequestions' => 0] + $expected, instance::get_display_options($record));
 
         // An activity without stored options keeps the built-in defaults, also when it is updated.
         $record = $DB->get_record('kahoodle', ['id' => $old->id]);

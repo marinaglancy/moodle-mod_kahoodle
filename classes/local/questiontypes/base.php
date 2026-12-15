@@ -59,6 +59,80 @@ abstract class base {
     }
 
     /**
+     * Display options of this question type, for the descriptions of the web service functions
+     *
+     * Plain English that names each option and the values it takes. Empty when the type has no display options.
+     *
+     * @return string
+     */
+    public function get_display_options_description(): string {
+        return '';
+    }
+
+    /**
+     * Display options of a new question
+     *
+     * The keys are the names of the options, which are also the names of their fields in the question form.
+     *
+     * @return array Option values keyed by option name, empty when the type has no display options
+     */
+    public function get_default_display_options(): array {
+        return [];
+    }
+
+    /**
+     * Display options of a question
+     *
+     * @param round_question $roundquestion
+     * @return array Option values, with the same keys as get_default_display_options()
+     */
+    public function get_display_options(round_question $roundquestion): array {
+        return [];
+    }
+
+    /**
+     * Cleans display options that the question form or a web service function gives
+     *
+     * @param array $options Options as given, which can have any keys and values
+     * @return array Only the options of this type that are given, with their values cleaned
+     */
+    public function clean_display_options(array $options): array {
+        return [];
+    }
+
+    /**
+     * Adds the plugin settings with the defaults of the display options for new questions
+     *
+     * @param \admin_settingpage $settings
+     */
+    public function add_default_settings(\admin_settingpage $settings): void {
+    }
+
+    /**
+     * Display options of a question as stored for its version, not cleaned
+     *
+     * @param round_question $roundquestion
+     * @return array
+     */
+    final protected function get_stored_display_options(round_question $roundquestion): array {
+        $stored = json_decode($roundquestion->get_data()->displayoptions ?? '', true);
+        return is_array($stored) ? $stored : [];
+    }
+
+    /**
+     * State of a question that is saved for a round when the round starts, such as the order of the answers
+     *
+     * It is not saved again when the question is edited during the round, so the question looks the same to everybody
+     * for the whole round and later in its results.
+     *
+     * @param round_question $roundquestion
+     * @return string|null JSON for kahoodle_round_questions.displaystate, null when there is nothing to save
+     */
+    public function get_round_display_state(round_question $roundquestion): ?string {
+        return null;
+    }
+
+    /**
      * Returns the name of the template for this question type and role/stage (either type-specific or basic)
      *
      * @param string $role Role of the user (facilitator/participant)
@@ -91,6 +165,7 @@ abstract class base {
      * @return void
      */
     final public function sanitize_data(round_question $roundquestion, \stdClass $data): void {
+        $this->pack_display_options($roundquestion, $data);
         $allowedfields = array_merge(
             constants::FIELDS_QUESTION_VERSION,
             constants::FIELDS_ROUND_QUESTION,
@@ -123,6 +198,40 @@ abstract class base {
         }
 
         $this->sanitize_question_config_data($roundquestion, $data);
+    }
+
+    /**
+     * Store the display options given as JSON (web services) or as separate fields (the form) as JSON
+     *
+     * Options that are not given keep their stored values, and a new question takes the type's defaults. The question
+     * type cleans the given values. When nothing changes, displayoptions is left out, so that editing the question
+     * does not make a new version.
+     *
+     * @param round_question $roundquestion
+     * @param \stdClass $data
+     */
+    private function pack_display_options(round_question $roundquestion, \stdClass $data): void {
+        $given = [];
+        if (isset($data->displayoptions) && $data->displayoptions !== '') {
+            $given = json_decode($data->displayoptions, true);
+            if (!is_array($given)) {
+                $error = get_string('error_displayoptions', 'mod_kahoodle');
+                throw new \moodle_exception('errorgeneral', 'mod_kahoodle', '', 'displayoptions: ' . $error);
+            }
+        }
+        unset($data->displayoptions);
+
+        $isnew = !$roundquestion->get_id();
+        $current = $isnew ? $this->get_default_display_options() : $this->get_display_options($roundquestion);
+        foreach (array_keys($current) as $name) {
+            if (isset($data->$name)) {
+                $given[$name] = $data->$name;
+            }
+        }
+        $options = array_replace($current, $this->clean_display_options($given));
+        if ($current && ($isnew || $options !== $current)) {
+            $data->displayoptions = json_encode($options);
+        }
     }
 
     /**
