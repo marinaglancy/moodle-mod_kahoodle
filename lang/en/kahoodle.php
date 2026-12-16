@@ -37,6 +37,7 @@ $string['allroundsparticipants'] = 'All rounds: Participants';
 $string['allroundsstatistics'] = 'All rounds: Statistics';
 $string['andxmore'] = 'and {$a} more';
 $string['answerprogress'] = '{$a->answered}/{$a->total} answered';
+$string['answerreceived'] = 'Answer received';
 $string['autoadvance'] = 'Move on early';
 $string['autoadvance_help'] = 'Show results as soon as everyone has answered (unless paused)';
 $string['cannotprepareround'] = 'A new round can be prepared only after the last round has finished.';

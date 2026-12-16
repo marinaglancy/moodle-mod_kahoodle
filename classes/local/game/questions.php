@@ -47,6 +47,12 @@ class questions {
                 new \mod_kahoodle\local\questiontypes\multichoice(),
                 // Future question types can be added here.
             ];
+            $extra = \core_component::get_component_classes_in_namespace('tool_kahoodleplus', 'local\\questiontypes');
+            foreach (array_keys($extra) as $classname) {
+                if (is_subclass_of($classname, \mod_kahoodle\local\questiontypes\base::class)) {
+                    $types[] = new $classname();
+                }
+            }
             self::$questiontypescache = array_combine(
                 array_map(fn($qt) => $qt->get_type(), $types),
                 $types

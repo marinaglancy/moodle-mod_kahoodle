@@ -147,31 +147,33 @@ class question extends dynamic_form {
 
         $kahoodle = $round->get_kahoodle();
 
-        $group = [];
-        $group[] = $mform->createElement('text', 'maxpoints', '', ['size' => '10']);
-        $group[] = $mform->createElement(
-            'static',
-            'maxpoints_default',
-            '',
-            get_string('defaultvalue', 'mod_kahoodle', $kahoodle->maxpoints)
-        );
-        $mform->addGroup($group, 'maxpointsgroup', get_string('maxpoints', 'mod_kahoodle'), ' ', false);
-        $mform->setType('maxpoints', PARAM_RAW_TRIMMED);
-        $mform->addHelpButton('maxpointsgroup', 'maxpoints', 'mod_kahoodle');
-        $mform->addGroupRule('maxpointsgroup', ['maxpoints' => [[null, 'numeric', null, 'client']]]);
+        if ($roundquestion->get_question_type()->is_graded()) {
+            $group = [];
+            $group[] = $mform->createElement('text', 'maxpoints', '', ['size' => '10']);
+            $group[] = $mform->createElement(
+                'static',
+                'maxpoints_default',
+                '',
+                get_string('defaultvalue', 'mod_kahoodle', $kahoodle->maxpoints)
+            );
+            $mform->addGroup($group, 'maxpointsgroup', get_string('maxpoints', 'mod_kahoodle'), ' ', false);
+            $mform->setType('maxpoints', PARAM_RAW_TRIMMED);
+            $mform->addHelpButton('maxpointsgroup', 'maxpoints', 'mod_kahoodle');
+            $mform->addGroupRule('maxpointsgroup', ['maxpoints' => [[null, 'numeric', null, 'client']]]);
 
-        $group = [];
-        $group[] = $mform->createElement('text', 'minpoints', '', ['size' => '10']);
-        $group[] = $mform->createElement(
-            'static',
-            'minpoints_default',
-            '',
-            get_string('defaultvalue', 'mod_kahoodle', $kahoodle->minpoints)
-        );
-        $mform->addGroup($group, 'minpointsgroup', get_string('minpoints', 'mod_kahoodle'), ' ', false);
-        $mform->setType('minpoints', PARAM_RAW_TRIMMED);
-        $mform->addHelpButton('minpointsgroup', 'minpoints', 'mod_kahoodle');
-        $mform->addGroupRule('minpointsgroup', ['minpoints' => [[null, 'numeric', null, 'client']]]);
+            $group = [];
+            $group[] = $mform->createElement('text', 'minpoints', '', ['size' => '10']);
+            $group[] = $mform->createElement(
+                'static',
+                'minpoints_default',
+                '',
+                get_string('defaultvalue', 'mod_kahoodle', $kahoodle->minpoints)
+            );
+            $mform->addGroup($group, 'minpointsgroup', get_string('minpoints', 'mod_kahoodle'), ' ', false);
+            $mform->setType('minpoints', PARAM_RAW_TRIMMED);
+            $mform->addHelpButton('minpointsgroup', 'minpoints', 'mod_kahoodle');
+            $mform->addGroupRule('minpointsgroup', ['minpoints' => [[null, 'numeric', null, 'client']]]);
+        }
 
         $group = [];
         $group[] = $mform->createElement('text', 'questionpreviewduration', '', ['size' => '10']);
@@ -330,14 +332,15 @@ class question extends dynamic_form {
             }
         }
 
-        $questiondata->questionconfig = !empty($data->questionconfig) ? $data->questionconfig : null;
-        foreach (array_keys($roundquestion->get_question_type()->get_default_display_options()) as $name) {
+        $type = $roundquestion->get_question_type();
+        $questiondata->questionconfig = $type->question_form_get_config($data);
+        foreach (array_keys($type->get_default_display_options()) as $name) {
             $questiondata->$name = $data->$name ?? null;
         }
 
-        // Behavior overrides (null if empty to use defaults).
-        $questiondata->maxpoints = strlen("" . $data->maxpoints) ? (int)$data->maxpoints : null;
-        $questiondata->minpoints = strlen("" . $data->minpoints) ? (int)$data->minpoints : null;
+        // Behavior overrides (null if empty to use defaults). Questions that are not graded have no points fields.
+        $questiondata->maxpoints = strlen("" . ($data->maxpoints ?? '')) ? (int)$data->maxpoints : null;
+        $questiondata->minpoints = strlen("" . ($data->minpoints ?? '')) ? (int)$data->minpoints : null;
         $questiondata->questionpreviewduration = strlen("" . $data->questionpreviewduration) ?
             (int)$data->questionpreviewduration : null;
         $questiondata->questionduration = strlen("" . $data->questionduration) ?
@@ -410,13 +413,13 @@ class question extends dynamic_form {
             }
         }
 
-        $data['questionconfig'] = $version->questionconfig;
+        $type = $roundquestion->get_question_type();
+        $data += $type->question_form_set_data($roundquestion);
         $data['maxpoints'] = $version->maxpoints;
         $data['minpoints'] = $version->minpoints;
         $data['questionpreviewduration'] = $version->questionpreviewduration;
         $data['questionduration'] = $version->questionduration;
         $data['questionresultsduration'] = $version->questionresultsduration;
-        $type = $roundquestion->get_question_type();
         $data += $roundquestion->get_id() ? $type->get_display_options($roundquestion) : $type->get_default_display_options();
 
         $this->set_data($data);

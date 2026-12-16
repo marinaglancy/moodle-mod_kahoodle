@@ -510,6 +510,12 @@ Abstract class that all question types must extend:
 **Provided Methods:**
 - `get_type(): string` - Returns the type identifier (class name, e.g., 'multichoice')
 - `sanitize_data(round_question $roundquestion, \stdClass $data): void` - Common sanitization (validates fields, formats, durations, points) then calls `sanitize_question_config_data()`
+- `get_template(string $role, string $stage): string` - Type-specific template `questiontypes/TYPE/ROLE_STAGE` from the type's own plugin, then from mod_kahoodle, otherwise the basic one of mod_kahoodle
+
+**Methods a type may override:**
+- `is_graded(): bool` - Whether answers earn points (true). For a type that is not graded, `validate_answer()` returns false for a valid answer, the question form has no points fields, and the participant's results screen says "Answer received" instead of correct or incorrect
+- `question_form_set_data(round_question $roundquestion): array` - Values of the type's form elements from the stored question (default: `questionconfig`)
+- `question_form_get_config(\stdClass $data): ?string` - The `questionconfig` from the submitted form (default: the `questionconfig` element), for types whose form has several elements
 
 
 #### Multichoice Type (`multichoice.php`)
@@ -1053,6 +1059,8 @@ $this->add_action((new action(...))->add_callback(
 ### tool_kahoodleplus Assets
 
 Features that have been moved to `tool_kahoodleplus`:
+- Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
+  - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded, and the results show the average with a marker on the scale and the number of answers for each value
 - `admin/tool/kahoodleplus/amd/src/questions_preview.js` — question preview overlay (imports `mod_kahoodle/player`)
 - `admin/tool/kahoodleplus/tests/behat/question_preview.feature` — behat tests for question preview (including rich text preview)
 

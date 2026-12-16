@@ -136,7 +136,23 @@ abstract class base {
     }
 
     /**
+     * Whether answers to questions of this type earn points
+     *
+     * Participants who answer a question that is not graded get no points, and they are not told whether their answer
+     * was correct.
+     *
+     * @return bool
+     */
+    public function is_graded(): bool {
+        return true;
+    }
+
+    /**
      * Returns the name of the template for this question type and role/stage (either type-specific or basic)
+     *
+     * Type-specific templates are in questiontypes/TYPE/ROLE_STAGE.mustache, first in the plugin of the question type,
+     * then in mod_kahoodle, so that a type in another plugin that replaces a type of the same name in mod_kahoodle
+     * only needs the templates it changes.
      *
      * @param string $role Role of the user (facilitator/participant)
      * @param string $stage Stage name (question preview/question/results)
@@ -146,13 +162,16 @@ abstract class base {
         // Mdlcode uses: template 'mod_kahoodle/questiontypes/multichoice/facilitator_question'.
         // Mdlcode uses: template 'mod_kahoodle/questiontypes/multichoice/facilitator_results'.
         // Mdlcode uses: template 'mod_kahoodle/questiontypes/multichoice/participant_question'.
-        $template = 'mod_kahoodle/questiontypes/' . $this->get_type() . '/' . $role . '_' . $stage;
-        try {
-            \core\output\mustache_template_finder::get_template_filepath($template);
-            return $template;
-        // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-        } catch (\moodle_exception $e) {
-            // Template not found, will use fallback.
+        $components = array_unique([strtok(static::class, '\\'), 'mod_kahoodle']);
+        foreach ($components as $component) {
+            $template = $component . '/questiontypes/' . $this->get_type() . '/' . $role . '_' . $stage;
+            try {
+                \core\output\mustache_template_finder::get_template_filepath($template);
+                return $template;
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+            } catch (\moodle_exception $e) {
+                // Template not found, try the next place or use fallback.
+            }
         }
         // Mdlcode returns: template.
         // Mdlcode assume-optional: $this->get_type() ['multiplechoice'].
@@ -256,6 +275,26 @@ abstract class base {
     abstract public function question_form_definition(round_question $roundquestion, \MoodleQuickForm $mform): void;
 
     /**
+     * Values of the type-specific form elements, from the stored question
+     *
+     * @param round_question $roundquestion
+     * @return array
+     */
+    public function question_form_set_data(round_question $roundquestion): array {
+        return ['questionconfig' => $roundquestion->get_data()->questionconfig ?? null];
+    }
+
+    /**
+     * The questionconfig of the question, from the submitted type-specific form elements
+     *
+     * @param \stdClass $data Data submitted in the question form
+     * @return string|null
+     */
+    public function question_form_get_config(\stdClass $data): ?string {
+        return !empty($data->questionconfig) ? $data->questionconfig : null;
+    }
+
+    /**
      * Question type specific form validation
      *
      * @param round_question $roundquestion
@@ -322,7 +361,7 @@ abstract class base {
      *
      * @param round_question $roundquestion The question
      * @param string $response The participant's answer
-     * @return bool|null True if correct, false if incorrect, null if invalid
+     * @return bool|null True if correct, false if incorrect or the question is not graded, null if invalid
      */
     abstract public function validate_answer(round_question $roundquestion, string $response): ?bool;
 

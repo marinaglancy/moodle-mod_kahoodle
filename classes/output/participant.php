@@ -197,7 +197,9 @@ class participant implements \renderable, \templatable {
 
         // Results and leaders stages: add answer feedback.
         if ($stagename === constants::STAGE_QUESTION_RESULTS || $stagename === constants::STAGE_LEADERS) {
-            if ($response) {
+            if ($response && !$questiontype->is_graded()) {
+                $data['notgraded'] = true;
+            } else if ($response) {
                 $data['iscorrect'] = (bool)$response->iscorrect;
                 $data['points'] = (int)$response->points;
             } else {
