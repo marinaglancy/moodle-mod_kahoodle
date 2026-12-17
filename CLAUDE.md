@@ -517,6 +517,7 @@ Abstract class that all question types must extend:
 - `is_graded(): bool` - Whether answers earn points (true). A type that is not graded has no points fields in the question form, `round_question::get_max_points()` is 0, and `validate_answer()` returns false for a valid answer
 - `show_leaderboard(round_question $roundquestion): bool` - Whether the leaderboard follows the question (when its maximum points are above 0); `round_question::get_stage_duration(STAGE_LEADERS)` is 0 otherwise, which leaves the stage out. Never after the last question
 - `get_result_status(round_question $roundquestion, \stdClass $response): string` - What the participant's results screen shows for an answer: `constants::RESULT_CORRECT`, `RESULT_PARTIAL`, `RESULT_INCORRECT` (by default from `iscorrect`) or `RESULT_RECEIVED` (for questions with no correct answer, such as a scale). The template gets `is<status>` and shows "+points" whenever the answer earned points
+- `get_answer_fraction(round_question $roundquestion, string $response): ?float` - The share of the points an answer earns, from 0 to 1 (null if invalid); by default 1 when `validate_answer()` says it is correct. `responses::record_answer()` gives that share of the speed-based points, and `iscorrect` is 1 only for a share of 1
 - `get_result_text(round_question $roundquestion, string $status): string` - The text for that status ("Correct!", "Partially correct", "Incorrect", "Answer received")
 - `question_form_set_data(round_question $roundquestion): array` - Values of the type's form elements from the stored question (default: `questionconfig`)
 - `question_form_get_config(\stdClass $data): ?string` - The `questionconfig` from the submitted form (default: the `questionconfig` element), for types whose form has several elements
@@ -537,7 +538,13 @@ Multiple choice questions with 2-8 answer options.
 
 **Validation:**
 - Requires 2-8 options
-- Exactly one option must be marked as correct
+- Exactly one option must be marked as correct (`check_correct_options()`)
+
+**Several correct answers:** tool_kahoodleplus replaces this type with one that allows several correct answers and
+participants choosing several options. Its questions keep working without it: `parse_answers_options()` reads the
+options as written, while `get_answers_options()`, which the game uses, keeps only the first correct one. The form then
+shows the "one correct answer" error as a warning, and the question can only be saved with one correct answer. A response can list several options, such as
+`"1,3"`; `format_response()` joins their texts with "; " and the results count each of them.
 
 **Shuffled answers:** a question's `shuffleanswers` display option makes the round save a random order in
 `displaystate` when it starts. Each option in the facilitator's template data has `optionnumber` (its place in
@@ -945,8 +952,8 @@ Individual participant responses to questions.
 - `participantid`: FK to kahoodle_participants
 - `roundquestionid`: FK to kahoodle_round_questions
 - `response`: User's answer (JSON or text, flexible for different question types)
-- `iscorrect`: 1 if correct, 0 if incorrect
-- `points`: Points earned (considers answer speed)
+- `iscorrect`: 1 if correct, 0 if incorrect or only partly correct
+- `points`: Points earned (considers answer speed, and the share of the points for a partly correct answer)
 - `responsetime`: Time taken in seconds (decimal precision)
 
 **Unique Index:** `participantid, roundquestionid` - One response per participant per question
@@ -1064,6 +1071,7 @@ $this->add_action((new action(...))->add_callback(
 
 Features that have been moved to `tool_kahoodleplus`:
 - Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
+  - `multichoice` — replaces mod_kahoodle's: any number of answers can be correct, and the display option `answermode` says whether participants choose one answer (0, any correct one gives the points), several answers with points only for exactly the correct ones (1), or several answers with partial points (2: the share of the correct answers chosen minus the share of the wrong answers chosen, at least 0). The round saves a mode other than 0 in `displaystate` when it starts; a started round without one plays "one answer". With several answers the participant's template (in kahoodleplus) has toggle buttons and Submit, and the response lists the option numbers, such as `"1,3"`
   - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded and has no leaderboard after it, the participant's result is "received" ("Thanks for your answer!"), and the results show the average with a marker on the scale and the number of answers for each value
 - `admin/tool/kahoodleplus/amd/src/questions_preview.js` — question preview overlay (imports `mod_kahoodle/player`)
 - `admin/tool/kahoodleplus/tests/behat/question_preview.feature` — behat tests for question preview (including rich text preview)

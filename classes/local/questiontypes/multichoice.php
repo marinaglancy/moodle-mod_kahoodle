@@ -130,7 +130,7 @@ class multichoice extends base {
      * @return void
      */
     public function sanitize_question_config_data(round_question $roundquestion, \stdClass $data): void {
-        $options = $this->get_answers_options($data->questionconfig ?? null);
+        $options = $this->parse_answers_options($data->questionconfig ?? null);
         if (empty($options) && $roundquestion->get_id()) {
             // For updates we can just unset the field and not update it.
             unset($data->questionconfig);
@@ -140,10 +140,7 @@ class multichoice extends base {
         if (count($options) < 2 || count($options) > 8) {
             throw new \moodle_exception('multichoice_needtwooptions', 'mod_kahoodle');
         }
-        $correctoptions = array_filter($options, fn($o) => $o['iscorrect']);
-        if (empty($correctoptions) || count($correctoptions) > 1) {
-            throw new \moodle_exception('multichoice_needonecorrectoption', 'mod_kahoodle');
-        }
+        $this->check_correct_options($options);
 
         // If editing an existing question with responses, validate compatible changes.
         if (
@@ -155,7 +152,8 @@ class multichoice extends base {
                 throw new \moodle_exception('multichoice_cannotchangeoptioncount', 'mod_kahoodle');
             }
             $currentcorrect = array_keys(array_filter($currentoptions, fn($o) => $o['iscorrect']));
-            $newcorrect = array_keys(array_filter($options, fn($o) => $o['iscorrect']));
+            $newoptions = $this->get_answers_options($data->questionconfig);
+            $newcorrect = array_keys(array_filter($newoptions, fn($o) => $o['iscorrect']));
             if ($currentcorrect !== $newcorrect) {
                 throw new \moodle_exception('multichoice_cannotchangecorrectanswer', 'mod_kahoodle');
             }
@@ -167,6 +165,18 @@ class multichoice extends base {
     }
 
     /**
+     * Checks which answer options are marked as correct: exactly one of them
+     *
+     * @param array $options Answer options as they are written, see parse_answers_options()
+     * @throws \moodle_exception
+     */
+    protected function check_correct_options(array $options): void {
+        if (count(array_filter($options, fn($o) => $o['iscorrect'])) !== 1) {
+            throw new \moodle_exception('multichoice_needonecorrectoption', 'mod_kahoodle');
+        }
+    }
+
+    /**
      * Define question type specific form elements
      *
      * @param round_question $roundquestion
@@ -174,6 +184,13 @@ class multichoice extends base {
      * @return void
      */
     public function question_form_definition(round_question $roundquestion, \MoodleQuickForm $mform): void {
+        global $OUTPUT;
+        // A question written with tool_kahoodleplus can have several correct answers.
+        $written = $this->parse_answers_options($roundquestion->get_data()->questionconfig ?? null);
+        if (count(array_filter($written, fn($o) => $o['iscorrect'])) > 1) {
+            $warning = get_string('multichoice_needonecorrectoption', 'mod_kahoodle');
+            $mform->addElement('html', $OUTPUT->notification($warning, 'warning', false));
+        }
         $mform->addElement('textarea', 'questionconfig', get_string('multichoice_answers', 'mod_kahoodle'), [
             'rows' => 5,
             'cols' => 50,
@@ -350,12 +367,32 @@ class multichoice extends base {
     }
 
     /**
-     * Returns an array with all configured answers options
+     * Answer options as the game uses them: only the first option marked as correct is correct
+     *
+     * Questions written with tool_kahoodleplus can have several correct answers. Without it, the first one counts.
      *
      * @param string|null $questionconfig
-     * @return array{iscorrect: bool, text: string[]}
+     * @return array{iscorrect: bool, text: string}[]
      */
     protected function get_answers_options(?string $questionconfig): array {
+        $options = $this->parse_answers_options($questionconfig);
+        $hascorrect = false;
+        foreach ($options as $index => $option) {
+            if ($option['iscorrect'] && $hascorrect) {
+                $options[$index]['iscorrect'] = false;
+            }
+            $hascorrect = $hascorrect || $option['iscorrect'];
+        }
+        return $options;
+    }
+
+    /**
+     * Answer options as they are written, with each option that starts with an asterisk marked as correct
+     *
+     * @param string|null $questionconfig
+     * @return array{iscorrect: bool, text: string}[]
+     */
+    protected function parse_answers_options(?string $questionconfig): array {
         $lines = preg_split('/\r\n|\r|\n/', $questionconfig ?? '', -1, PREG_SPLIT_NO_EMPTY);
         $lines = array_filter(array_map(fn($o) => trim("" . $o), $lines), fn($o) => strlen($o) > 0);
         $options = [];
@@ -421,10 +458,13 @@ class multichoice extends base {
 
         $records = $DB->get_records_sql($sql, $params);
         foreach ($records as $record) {
-            $index = (int)$record->response - 1;
-            if (isset($answerscount[$index])) {
-                // Add up, because responses saved before they were normalised may spell the same option differently.
-                $answerscount[$index] += (int)$record->cnt;
+            // A response lists several options when participants could choose several (tool_kahoodleplus).
+            foreach (explode(',', (string)$record->response) as $optionnumber) {
+                $index = (int)$optionnumber - 1;
+                if (isset($answerscount[$index])) {
+                    // Add up, because responses saved before they were normalised may spell an option differently.
+                    $answerscount[$index] += (int)$record->cnt;
+                }
             }
         }
 
@@ -480,14 +520,17 @@ class multichoice extends base {
             return null;
         }
 
-        $optionnumber = (int)$response;
         $options = $this->get_answers_options($roundquestion->get_data()->questionconfig);
-
-        // Invalid option number - return null to indicate no answer.
-        if ($optionnumber < 1 || $optionnumber > count($options)) {
-            return null;
+        $texts = [];
+        // A response lists several options when participants could choose several (tool_kahoodleplus).
+        foreach (explode(',', $response) as $optionnumber) {
+            $optionnumber = (int)$optionnumber;
+            // Invalid option number - return null to indicate no answer.
+            if ($optionnumber < 1 || $optionnumber > count($options)) {
+                return null;
+            }
+            $texts[] = format_string($options[$optionnumber - 1]['text']);
         }
-
-        return format_string($options[$optionnumber - 1]['text']);
+        return join('; ', $texts);
     }
 }

@@ -133,16 +133,12 @@ final class multichoice_test extends \advanced_testcase {
      */
     public function test_sanitize_multiple_correct_options(): void {
         $this->resetAfterTest();
+        $rq = $this->create_question_with_config("*A\nB\nC");
 
-        $course = $this->getDataGenerator()->create_course();
-        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
-
-        $this->expectException(\moodle_exception::class);
-        $this->get_generator()->create_question([
-            'kahoodleid' => $kahoodle->id,
-            'questiontext' => 'Test',
-            'questionconfig' => "*A\n*B\nC",
-        ]);
+        // The type of mod_kahoodle itself: tool_kahoodleplus, when it is installed, replaces it and allows this.
+        $mc = new multichoice();
+        $this->expectExceptionMessage(get_string('multichoice_needonecorrectoption', 'mod_kahoodle'));
+        $mc->sanitize_question_config_data($rq, (object)['questionconfig' => "*A\n*B\nC"]);
     }
 
     /**
@@ -414,7 +410,9 @@ final class multichoice_test extends \advanced_testcase {
         // The question type cleans the given options and ignores the ones it does not have.
         questions::edit_question($kept, (object)['displayoptions' => '{"shuffleanswers":"yes","colour":"red"}']);
         $kept = round_question::create_from_round_question_id($kept->get_id());
-        $this->assertSame('{"shuffleanswers":1}', $kept->get_data()->displayoptions);
+        $stored = json_decode($kept->get_data()->displayoptions);
+        $this->assertSame(1, $stored->shuffleanswers);
+        $this->assertObjectNotHasProperty('colour', $stored);
         questions::edit_question($kept, (object)['shuffleanswers' => 0]);
         $kept = round_question::create_from_round_question_id($kept->get_id());
         $this->assertEquals(['shuffleanswers' => 0], $mc->get_display_options($kept));
@@ -743,5 +741,106 @@ final class multichoice_test extends \advanced_testcase {
 
         $template = $mc->get_template('participant', 'question');
         $this->assertStringContainsString('mod_kahoodle', $template);
+    }
+
+    /**
+     * Store answers as tool_kahoodleplus can write them, with several correct ones
+     *
+     * @param round_question $rq
+     * @param string $config
+     * @return round_question The question, loaded again
+     */
+    protected function set_question_config(round_question $rq, string $config): round_question {
+        global $DB;
+        $DB->set_field('kahoodle_question_versions', 'questionconfig', $config, ['id' => $rq->get_data()->questionversionid]);
+        return round_question::create_from_round_question_id($rq->get_id());
+    }
+
+    /**
+     * Without tool_kahoodleplus, only the first of several correct answers counts
+     */
+    public function test_several_correct_answers_first_counts(): void {
+        $this->resetAfterTest();
+        $rq = $this->set_question_config($this->create_question_with_config("A\n*B\nC"), "A\n*B\n*C");
+
+        $mc = new multichoice();
+        $this->assertTrue($mc->validate_answer($rq, '2'));
+        $this->assertFalse($mc->validate_answer($rq, '3'));
+        $this->assertSame(1.0, $mc->get_answer_fraction($rq, '2'));
+        $this->assertSame(0.0, $mc->get_answer_fraction($rq, '3'));
+        $this->assertNull($mc->get_answer_fraction($rq, '4'));
+        $results = $mc->export_template_data($rq, constants::STAGE_QUESTION_RESULTS);
+        $this->assertSame([false, true, false], array_column($results['options'], 'iscorrect'));
+    }
+
+    /**
+     * Without tool_kahoodleplus, the form warns about several correct answers and saves only one
+     */
+    public function test_several_correct_answers_form(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+        $this->resetAfterTest();
+        $rq = $this->create_question_with_config("A\n*B\nC");
+        $mc = new multichoice();
+        $warning = get_string('multichoice_needonecorrectoption', 'mod_kahoodle');
+        $formhtml = function (round_question $rq) use ($mc): string {
+            $mform = new \MoodleQuickForm('question', 'post', '');
+            $mc->question_form_definition($rq, $mform);
+            $html = '';
+            foreach ($mform->_elements as $element) {
+                $html .= $element instanceof \HTML_QuickForm_html ? $element->_text : '';
+            }
+            return $html;
+        };
+        $this->assertStringNotContainsString($warning, $formhtml($rq));
+
+        $rq = $this->set_question_config($rq, "A\n*B\n*C");
+        $this->assertStringContainsString($warning, $formhtml($rq));
+        $errors = $mc->question_form_validation($rq, ['questionconfig' => "A\n*B\n*C"], []);
+        $this->assertSame(get_string('multichoice_needonecorrectoption', 'mod_kahoodle'), $errors['questionconfig']);
+        $this->assertEmpty($mc->question_form_validation($rq, ['questionconfig' => "A\n*B\nC"], []));
+    }
+
+    /**
+     * Without tool_kahoodleplus, a question with several correct answers and responses keeps the one that counted
+     */
+    public function test_several_correct_answers_with_responses(): void {
+        $this->resetAfterTest();
+        $rq = $this->set_question_config($this->create_question_with_response("A\n*B\nC"), "A\n*B\n*C");
+
+        $mc = new multichoice();
+        $data = (object)['questionconfig' => "A\n*B\nC"];
+        $mc->sanitize_question_config_data($rq, $data);
+        $this->assertSame("A\n*B\nC", $data->questionconfig);
+
+        $this->expectExceptionMessage(get_string('multichoice_cannotchangecorrectanswer', 'mod_kahoodle'));
+        $mc->sanitize_question_config_data($rq, (object)['questionconfig' => "A\nB\n*C"]);
+    }
+
+    /**
+     * Responses that list several options, saved by tool_kahoodleplus, are shown and counted
+     */
+    public function test_responses_with_several_options(): void {
+        $this->resetAfterTest();
+        $rq = $this->create_question_with_config("Apple\n*Banana\nCherry");
+
+        $mc = new multichoice();
+        $this->assertSame('Apple; Cherry', $mc->format_response('1,3', $rq));
+        $this->assertNull($mc->format_response('1,4', $rq));
+
+        foreach (['1,3', '3', '2'] as $response) {
+            $user = $this->getDataGenerator()->create_user();
+            $participantid = $this->get_generator()->create_participant([
+                'roundid' => $rq->get_round()->get_id(),
+                'userid' => $user->id,
+            ]);
+            $this->get_generator()->create_response([
+                'participantid' => $participantid,
+                'roundquestionid' => $rq->get_id(),
+                'response' => $response,
+            ]);
+        }
+        $result = $mc->export_template_data($rq, constants::STAGE_QUESTION_RESULTS);
+        $this->assertSame([1, 1, 2], array_column($result['options'], 'count'));
     }
 }

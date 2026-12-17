@@ -404,6 +404,21 @@ abstract class base {
     abstract public function validate_answer(round_question $roundquestion, string $response): ?bool;
 
     /**
+     * The share of the points that a participant's answer earns
+     *
+     * By default all of them when validate_answer() says that the answer is correct. A type that gives partial points
+     * returns less than 1 for a partly correct answer; only an answer with 1 counts as correct.
+     *
+     * @param round_question $roundquestion The question
+     * @param string $response The participant's answer, as normalise_response() returns it
+     * @return float|null From 0 to 1, null if the answer is invalid
+     */
+    public function get_answer_fraction(round_question $roundquestion, string $response): ?float {
+        $iscorrect = $this->validate_answer($roundquestion, $response);
+        return $iscorrect === null ? null : (float)$iscorrect;
+    }
+
+    /**
      * Format response for display in reports
      *
      * @param string|null $response

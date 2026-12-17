@@ -79,9 +79,9 @@ class responses {
         // Validate answer via question type - returns null if invalid.
         $questiontype = $roundquestion->get_question_type();
         $response = $questiontype->normalise_response($roundquestion, $response);
-        $iscorrect = $questiontype->validate_answer($roundquestion, $response);
+        $fraction = $questiontype->get_answer_fraction($roundquestion, $response);
 
-        if ($iscorrect === null) {
+        if ($fraction === null) {
             // Invalid answer, silently ignore.
             return;
         }
@@ -94,10 +94,10 @@ class responses {
         $maxtime = $roundquestion->get_stage_duration(constants::STAGE_QUESTION);
         $responsetime = max(0, min($responsetime, $maxtime));
 
-        // Calculate points (only for correct answers).
+        // Calculate points: all of them for a correct answer, a share of them for a partly correct one.
         $points = 0;
-        if ($iscorrect) {
-            $points = self::calculate_points($roundquestion, $responsetime);
+        if ($fraction > 0) {
+            $points = (int)round(min(1, $fraction) * self::calculate_points($roundquestion, $responsetime));
         }
 
         // Insert response record.
@@ -105,7 +105,7 @@ class responses {
             'participantid' => $participantid,
             'roundquestionid' => $roundquestion->get_id(),
             'response' => $response,
-            'iscorrect' => $iscorrect ? 1 : 0,
+            'iscorrect' => $fraction >= 1 ? 1 : 0,
             'points' => $points,
             'responsetime' => $responsetime,
             'timecreated' => time(),

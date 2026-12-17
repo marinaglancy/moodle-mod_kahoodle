@@ -116,8 +116,8 @@ final class questions_test extends \advanced_testcase {
         $details = self::call('mod_kahoodle_get_questions', ['cmid' => $this->kahoodle->cmid, 'includedetails' => true]);
         $this->assertSame("3\n*4\n5", $details['questions'][1]['questionconfig']);
         $this->assertSame(1500, $details['questions'][1]['maxpoints']);
-        $this->assertSame('{"shuffleanswers":0}', $details['questions'][0]['displayoptions']);
-        $this->assertSame('{"shuffleanswers":1}', $details['questions'][1]['displayoptions']);
+        $this->assertSame(0, json_decode($details['questions'][0]['displayoptions'])->shuffleanswers);
+        $this->assertSame(1, json_decode($details['questions'][1]['displayoptions'])->shuffleanswers);
         $this->assertSame(constants::DEFAULT_MAX_POINTS, $details['questions'][0]['maxpoints']);
         $this->assertFalse($details['questions'][0]['hasresponses']);
     }
@@ -148,7 +148,7 @@ final class questions_test extends \advanced_testcase {
         $this->assertSame(30, $before['questionduration']);
         $this->assertSame(0, $before['maxpoints']);
         $this->assertSame(3, $before['position']);
-        $this->assertSame('{"shuffleanswers":0}', $before['displayoptions']);
+        $this->assertSame(0, json_decode($before['displayoptions'])->shuffleanswers);
 
         self::call('mod_kahoodle_update_question', ['questionid' => $three, 'questiontext' => 'Third?', 'position' => 1]);
         self::call('mod_kahoodle_update_question', ['questionid' => $one, 'maxpoints' => 2000]);
@@ -160,17 +160,18 @@ final class questions_test extends \advanced_testcase {
         $this->assertSame(30, $after[0]['questionduration']);
         $this->assertSame(2000, $after[1]['maxpoints']);
 
-        // Display options are a JSON object, and only the options given change.
+        // Display options are a JSON object, and only the options given change. Only shuffleanswers is compared,
+        // because a question type of tool_kahoodleplus can replace multichoice and add options.
         self::call('mod_kahoodle_update_question', ['questionid' => $one, 'displayoptions' => '{"shuffleanswers":1}']);
-        $this->assertSame('{"shuffleanswers":1}', self::call(
+        $this->assertSame(1, json_decode(self::call(
             'mod_kahoodle_question_pre_update',
             ['questionids' => [$one]]
-        )['questions'][0]['displayoptions']);
+        )['questions'][0]['displayoptions'])->shuffleanswers);
         self::call('mod_kahoodle_update_question', ['questionid' => $one, 'displayoptions' => '{}']);
-        $this->assertSame('{"shuffleanswers":1}', self::call(
+        $this->assertSame(1, json_decode(self::call(
             'mod_kahoodle_question_pre_update',
             ['questionids' => [$one]]
-        )['questions'][0]['displayoptions']);
+        )['questions'][0]['displayoptions'])->shuffleanswers);
 
         // A zero override goes back to the activity default.
         self::call('mod_kahoodle_update_question', ['questionid' => $three, 'questionduration' => 0]);
