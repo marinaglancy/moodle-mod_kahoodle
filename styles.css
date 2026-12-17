@@ -1438,6 +1438,12 @@
     color: white;
 }
 
+.mod_kahoodle-result-partial {
+    background: linear-gradient(135deg, #ffb300, #f57c00);
+    box-shadow: 0 8px 32px rgba(245, 124, 0, 0.4);
+    color: white;
+}
+
 .mod_kahoodle-result-received {
     background: linear-gradient(135deg, #5c6bc0, #3d4db8);
     box-shadow: 0 8px 32px rgba(61, 77, 184, 0.4);

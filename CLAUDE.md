@@ -333,6 +333,7 @@ Represents a question in a round, joining data from 3 tables (kahoodle_round_que
 - `get_question_type(): base` - Get the question type instance for this question
 - `get_display_state(): array` - Decoded `displaystate`, empty when the round has not started
 - `get_question_number(): int` - Number of the question as it is played: the `position` saved in `displaystate` when the round shuffled the questions, otherwise `sortorder`
+- `get_max_points(): int` - Maximum points, from the question or the activity; 0 means the question is not graded, always for a type that is not graded
 
 #### participant Entity (`participant.php`)
 
@@ -513,7 +514,10 @@ Abstract class that all question types must extend:
 - `get_template(string $role, string $stage): string` - Type-specific template `questiontypes/TYPE/ROLE_STAGE` from the type's own plugin, then from mod_kahoodle, otherwise the basic one of mod_kahoodle
 
 **Methods a type may override:**
-- `is_graded(): bool` - Whether answers earn points (true). For a type that is not graded, `validate_answer()` returns false for a valid answer, the question form has no points fields, and the participant's results screen says "Answer received" instead of correct or incorrect
+- `is_graded(): bool` - Whether answers earn points (true). A type that is not graded has no points fields in the question form, `round_question::get_max_points()` is 0, and `validate_answer()` returns false for a valid answer
+- `show_leaderboard(round_question $roundquestion): bool` - Whether the leaderboard follows the question (when its maximum points are above 0); `round_question::get_stage_duration(STAGE_LEADERS)` is 0 otherwise, which leaves the stage out. Never after the last question
+- `get_result_status(round_question $roundquestion, \stdClass $response): string` - What the participant's results screen shows for an answer: `constants::RESULT_CORRECT`, `RESULT_PARTIAL`, `RESULT_INCORRECT` (by default from `iscorrect`) or `RESULT_RECEIVED` (for questions with no correct answer, such as a scale). The template gets `is<status>` and shows "+points" whenever the answer earned points
+- `get_result_text(round_question $roundquestion, string $status): string` - The text for that status ("Correct!", "Partially correct", "Incorrect", "Answer received")
 - `question_form_set_data(round_question $roundquestion): array` - Values of the type's form elements from the stored question (default: `questionconfig`)
 - `question_form_get_config(\stdClass $data): ?string` - The `questionconfig` from the submitted form (default: the `questionconfig` element), for types whose form has several elements
 
@@ -1060,7 +1064,7 @@ $this->add_action((new action(...))->add_callback(
 
 Features that have been moved to `tool_kahoodleplus`:
 - Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
-  - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded, and the results show the average with a marker on the scale and the number of answers for each value
+  - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded and has no leaderboard after it, the participant's result is "received" ("Thanks for your answer!"), and the results show the average with a marker on the scale and the number of answers for each value
 - `admin/tool/kahoodleplus/amd/src/questions_preview.js` — question preview overlay (imports `mod_kahoodle/player`)
 - `admin/tool/kahoodleplus/tests/behat/question_preview.feature` — behat tests for question preview (including rich text preview)
 

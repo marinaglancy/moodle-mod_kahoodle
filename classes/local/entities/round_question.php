@@ -403,10 +403,9 @@ class round_question {
         } else if ($stage === constants::STAGE_QUESTION_RESULTS) {
             return $this->data->questionresultsduration ?? $this->get_round()->get_kahoodle()->questionresultsduration;
         } else if ($stage === constants::STAGE_LEADERS) {
-            // Live game shows leaderboard after each question. Except for non-graded questions.
+            // Live game shows leaderboard after each question, unless the question type says otherwise.
             // No leaderboard after the last question.
-            return $this->get_max_points() > 0 ?
-            constants::DEFAULT_LEADERS_DURATION : 0;
+            return $this->get_question_type()->show_leaderboard($this) ? constants::DEFAULT_LEADERS_DURATION : 0;
         } else {
             return 0;
         }
@@ -415,9 +414,14 @@ class round_question {
     /**
      * Maximum points for this question, 0 means it is not graded
      *
+     * Questions of a type that is not graded always have 0.
+     *
      * @return int
      */
     public function get_max_points(): int {
+        if (!$this->get_question_type()->is_graded()) {
+            return 0;
+        }
         return $this->data->maxpoints ?? $this->get_round()->get_kahoodle()->maxpoints;
     }
 }

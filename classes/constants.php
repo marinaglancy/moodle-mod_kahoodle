@@ -134,6 +134,18 @@ class constants {
     /** @var string Round stage: archived (round completed and archived) */
     public const STAGE_ARCHIVED = 'archived';
 
+    /** @var string Result of an answer: correct */
+    public const RESULT_CORRECT = 'correct';
+
+    /** @var string Result of an answer: partially correct */
+    public const RESULT_PARTIAL = 'partial';
+
+    /** @var string Result of an answer: incorrect */
+    public const RESULT_INCORRECT = 'incorrect';
+
+    /** @var string Result of an answer to a question that has no correct answer: the answer was received */
+    public const RESULT_RECEIVED = 'received';
+
     /** @var array Fields in the table kahoodle_question_versions, except for primary/foreign keys, version, time stamps */
     public const FIELDS_QUESTION_VERSION = [
         'questiontext',

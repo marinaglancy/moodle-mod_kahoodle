@@ -283,6 +283,58 @@ final class participant_test extends \advanced_testcase {
         $this->assertTrue($td['iscorrect']);
         $this->assertArrayHasKey('points', $td);
         $this->assertGreaterThan(0, $td['points']);
+        $this->assertTrue($td['haspoints']);
+        $this->assertSame('Correct!', $td['resulttext']);
+    }
+
+    /**
+     * Test participant output in question results stage with an incorrect response, or a correct one worth no points
+     */
+    public function test_results_incorrect_and_no_points(): void {
+        $this->resetAfterTest();
+        $data = $this->setup_kahoodle_with_data();
+        $output = $this->setup_page($data['cm']);
+
+        /** @var \mod_kahoodle_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_kahoodle');
+        $generator->create_response([
+            'participantid' => $data['participantid'],
+            'roundquestionid' => $data['roundquestions'][0]->get_id(),
+            'response' => '1',
+            'iscorrect' => 0,
+            'points' => 0,
+        ]);
+        $generator->create_response([
+            'participantid' => $data['participantid'],
+            'roundquestionid' => $data['roundquestions'][1]->get_id(),
+            'response' => '1',
+            'iscorrect' => 1,
+            'points' => 0,
+        ]);
+
+        $participant = $this->set_round_and_get_participant(
+            $data['roundid'],
+            constants::STAGE_QUESTION_RESULTS,
+            1,
+            $data['participantid']
+        );
+        $td = (new participant($participant))->export_for_template($output)['templatedata'];
+        $this->assertTrue($td['isincorrect']);
+        $this->assertArrayNotHasKey('iscorrect', $td);
+        $this->assertSame('Incorrect', $td['resulttext']);
+        $this->assertFalse($td['haspoints']);
+
+        $participant = $this->set_round_and_get_participant(
+            $data['roundid'],
+            constants::STAGE_QUESTION_RESULTS,
+            2,
+            $data['participantid']
+        );
+        $td = (new participant($participant))->export_for_template($output)['templatedata'];
+        $this->assertTrue($td['iscorrect']);
+        $this->assertSame('Correct!', $td['resulttext']);
+        $this->assertSame(0, $td['points']);
+        $this->assertFalse($td['haspoints']);
     }
 
     /**

@@ -138,13 +138,51 @@ abstract class base {
     /**
      * Whether answers to questions of this type earn points
      *
-     * Participants who answer a question that is not graded get no points, and they are not told whether their answer
-     * was correct.
+     * Questions of a type that is not graded have no points fields, and their maximum points are 0.
      *
      * @return bool
      */
     public function is_graded(): bool {
         return true;
+    }
+
+    /**
+     * Whether the game shows the leaderboard after this question
+     *
+     * There is never a leaderboard after the last question.
+     *
+     * @param round_question $roundquestion
+     * @return bool
+     */
+    public function show_leaderboard(round_question $roundquestion): bool {
+        return $roundquestion->get_max_points() > 0;
+    }
+
+    /**
+     * Result of a participant's answer, which the results screen shows to the participant
+     *
+     * @param round_question $roundquestion
+     * @param \stdClass $response Record from kahoodle_responses
+     * @return string One of constants::RESULT_CORRECT, RESULT_PARTIAL, RESULT_INCORRECT, RESULT_RECEIVED
+     */
+    public function get_result_status(round_question $roundquestion, \stdClass $response): string {
+        return $response->iscorrect ? constants::RESULT_CORRECT : constants::RESULT_INCORRECT;
+    }
+
+    /**
+     * Text that the results screen shows to a participant for the result of their answer
+     *
+     * @param round_question $roundquestion
+     * @param string $status One of constants::RESULT_CORRECT, RESULT_PARTIAL, RESULT_INCORRECT, RESULT_RECEIVED
+     * @return string
+     */
+    public function get_result_text(round_question $roundquestion, string $status): string {
+        return match ($status) {
+            constants::RESULT_CORRECT => get_string('correct', 'mod_kahoodle'),
+            constants::RESULT_PARTIAL => get_string('partiallycorrect', 'mod_kahoodle'),
+            constants::RESULT_INCORRECT => get_string('incorrect', 'mod_kahoodle'),
+            default => get_string('answerreceived', 'mod_kahoodle'),
+        };
     }
 
     /**
@@ -361,7 +399,7 @@ abstract class base {
      *
      * @param round_question $roundquestion The question
      * @param string $response The participant's answer
-     * @return bool|null True if correct, false if incorrect or the question is not graded, null if invalid
+     * @return bool|null True if correct, false if incorrect or the question has no correct answer, null if invalid
      */
     abstract public function validate_answer(round_question $roundquestion, string $response): ?bool;
 

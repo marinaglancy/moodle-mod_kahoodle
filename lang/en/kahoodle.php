@@ -155,6 +155,7 @@ $string['multichoice_needtwooptions'] = 'You must specify between 2 and 8 answer
 $string['noanswer'] = 'No answer';
 $string['noeditableround'] = 'No editable round available. The last round has already been started.';
 $string['noeditableround_ws'] = 'Questions can be added, removed or moved only before a round starts, and the last round has already started. Prepare a new round first (mod_kahoodle_prepare_round).';
+$string['partiallycorrect'] = 'Partially correct';
 $string['participant'] = 'Participant';
 $string['participant_controls'] = 'Participant controls';
 $string['participantanswers'] = 'Participant answers';
