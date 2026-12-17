@@ -87,7 +87,8 @@ class multichoice extends base {
      */
     public function clean_display_options(array $options): array {
         $cleaned = [];
-        if (array_key_exists('shuffleanswers', $options)) {
+        // A value that is not a single value, such as a list in the JSON of a web service, is ignored.
+        if (isset($options['shuffleanswers']) && is_scalar($options['shuffleanswers'])) {
             $cleaned['shuffleanswers'] = (int)clean_param($options['shuffleanswers'], PARAM_BOOL);
         }
         return $cleaned;

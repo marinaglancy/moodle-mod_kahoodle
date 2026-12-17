@@ -444,6 +444,23 @@ final class multichoice_test extends \advanced_testcase {
     }
 
     /**
+     * Display option values that are not single values, such as lists, are ignored
+     */
+    public function test_display_options_not_scalar(): void {
+        $this->resetAfterTest();
+        $rq = $this->create_question_with_config("A\n*B\nC");
+        $mc = new multichoice();
+        $this->assertSame([], $mc->clean_display_options(['shuffleanswers' => [1]]));
+        $this->assertSame([], $mc->clean_display_options(['shuffleanswers' => null]));
+
+        questions::edit_question($rq, (object)['displayoptions' => '{"shuffleanswers":1}']);
+        $rq = round_question::create_from_round_question_id($rq->get_id());
+        questions::edit_question($rq, (object)['displayoptions' => '{"shuffleanswers":{"a":0}}']);
+        $rq = round_question::create_from_round_question_id($rq->get_id());
+        $this->assertSame(1, $mc->get_display_options($rq)['shuffleanswers']);
+    }
+
+    /**
      * Display options given as anything but a JSON object are refused
      */
     public function test_display_options_invalid(): void {
