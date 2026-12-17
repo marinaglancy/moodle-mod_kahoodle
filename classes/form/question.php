@@ -228,6 +228,17 @@ class question extends dynamic_form {
     }
 
     /**
+     * Lets the question type add or move its elements once the whole form is defined
+     *
+     * @return void
+     */
+    protected function after_definition() {
+        parent::after_definition();
+        $roundquestion = $this->get_round_question_data();
+        $roundquestion->get_question_type()->question_form_after_definition($roundquestion, $this->_form);
+    }
+
+    /**
      * Form validation
      *
      * @param array $data

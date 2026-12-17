@@ -313,6 +313,43 @@ abstract class base {
     abstract public function question_form_definition(round_question $roundquestion, \MoodleQuickForm $mform): void;
 
     /**
+     * Move question type specific form elements once the whole form is defined
+     *
+     * Called from the form's after_definition(), so that a type can move the elements it added in
+     * question_form_definition() to the "Question behavior" section, see move_form_element_after().
+     *
+     * @param round_question $roundquestion
+     * @param \MoodleQuickForm $mform
+     * @return void
+     */
+    public function question_form_after_definition(round_question $roundquestion, \MoodleQuickForm $mform): void {
+    }
+
+    /**
+     * Moves a form element right after another one; nothing happens when one of them does not exist
+     *
+     * @param string $elementname The element to move
+     * @param string $prevelement The element it comes after
+     * @param \MoodleQuickForm $mform
+     * @return void
+     */
+    protected function move_form_element_after(string $elementname, string $prevelement, \MoodleQuickForm $mform): void {
+        if (!$mform->elementExists($prevelement) || !$mform->elementExists($elementname)) {
+            return;
+        }
+        $element = $mform->removeElement($elementname, false);
+        // The removed element leaves a gap in the list, so insert before the next element that is still there.
+        $previndex = $mform->_elementIndex[$prevelement];
+        foreach (array_keys($mform->_elements) as $index) {
+            if ($index > $previndex) {
+                $mform->insertElementBefore($element, $mform->_elements[$index]->getName());
+                return;
+            }
+        }
+        $mform->addElement($element);
+    }
+
+    /**
      * Values of the type-specific form elements, from the stored question
      *
      * @param round_question $roundquestion

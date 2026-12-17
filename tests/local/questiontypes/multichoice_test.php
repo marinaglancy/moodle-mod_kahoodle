@@ -860,4 +860,38 @@ final class multichoice_test extends \advanced_testcase {
         $result = $mc->export_template_data($rq, constants::STAGE_QUESTION_RESULTS);
         $this->assertSame([1, 1, 2], array_column($result['options'], 'count'));
     }
+
+    /**
+     * Form elements move right after another one, also into the gap a removed element leaves, and to the end
+     */
+    public function test_move_form_element_after(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/formslib.php');
+        $mform = new \MoodleQuickForm('question', 'post', '');
+        foreach (['a', 'b', 'c', 'd'] as $name) {
+            $mform->addElement('text', $name, $name);
+        }
+        $move = new \ReflectionMethod(multichoice::class, 'move_form_element_after');
+        $order = function () use ($mform): string {
+            return join('', array_map(fn($element) => $element->getName(), $mform->_elements));
+        };
+
+        $move->invoke(new multichoice(), 'd', 'a', $mform);
+        $this->assertSame('adbc', $order());
+        // Already in place.
+        $move->invoke(new multichoice(), 'd', 'a', $mform);
+        $this->assertSame('adbc', $order());
+        // After the last element.
+        $move->invoke(new multichoice(), 'a', 'c', $mform);
+        $this->assertSame('dbca', $order());
+        // Into the place of the element that moved.
+        $move->invoke(new multichoice(), 'b', 'd', $mform);
+        $this->assertSame('dbca', $order());
+        $move->invoke(new multichoice(), 'd', 'b', $mform);
+        $this->assertSame('bdca', $order());
+        // An element that does not exist.
+        $move->invoke(new multichoice(), 'b', 'x', $mform);
+        $move->invoke(new multichoice(), 'x', 'b', $mform);
+        $this->assertSame('bdca', $order());
+    }
 }

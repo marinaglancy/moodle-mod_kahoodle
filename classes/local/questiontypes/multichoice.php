@@ -200,12 +200,33 @@ class multichoice extends base {
         $mform->addHelpButton('questionconfig', 'multichoice_answers', 'mod_kahoodle');
         $mform->addRule('questionconfig', get_string('required'), 'required', null, 'client');
 
+        $this->add_shuffle_answers_element($mform);
+    }
+
+    /**
+     * Adds the "Shuffle answers" checkbox to the question form
+     *
+     * @param \MoodleQuickForm $mform
+     * @return void
+     */
+    protected function add_shuffle_answers_element(\MoodleQuickForm $mform): void {
         $mform->addElement(
             'advcheckbox',
             'shuffleanswers',
             get_string('shuffleanswers', 'mod_kahoodle'),
             get_string('shuffleanswers_help', 'mod_kahoodle')
         );
+    }
+
+    /**
+     * Moves "Shuffle answers" to the start of the "Question behavior" section
+     *
+     * @param round_question $roundquestion
+     * @param \MoodleQuickForm $mform
+     * @return void
+     */
+    public function question_form_after_definition(round_question $roundquestion, \MoodleQuickForm $mform): void {
+        $this->move_form_element_after('shuffleanswers', 'behaviorheader', $mform);
     }
 
     /**
