@@ -618,12 +618,12 @@ Assumes kahoodle_round_questions, kahoodle_question_versions, and kahoodle_quest
 Question-related columns should come from the question/question_version entities.
 
 **Columns:**
-- `correct`: Answer correctness (Yes/No/No answer) displayed as colored badges
+- `correct`: Result of the answer as a coloured badge: Yes, Partially (not correct but earned points), No, Answered (the question type is not graded, so it has no correct answer) or No answer. `response::get_no_correct_answer_sql()` gives the condition for those question types, which the statistics reports also use to show "-" as the number of correct responses
 - `score`: Points earned for this question
 - `responsetime`: Time taken to answer (in seconds)
 - `response`: Formatted response text (uses question type's `format_response()` method)
 
-**Filters:** `correct` (select with Yes/No/No answer), `score`
+**Filters:** `correct` (select with the same results), `score`
 
 **round Entity (`round.php`)**
 Provides columns and filters for displaying round information.
@@ -663,12 +663,21 @@ Provides columns and filters for displaying round information.
 - Used in: `results.php?participantid=X&view=details`
 - Header shows: back link to participants, participant avatar/name, user picture/name, total score
 
+**question_answers Report (`question_answers.php`)**
+- Shows the answer of every participant of a round to one question, best score first
+- Columns: participant, user (not in anonymous mode), response, correct, score, responsetime
+- Actions: View answers (all answers of the participant)
+- Downloadable
+- Used in: `results.php?view=questionanswers&roundquestionid=X`, opened with "View answers" in the statistics report
+- Header shows: back link to the statistics, Previous and Next buttons and a list of the questions in the order of the questions list, the question text
+
 **statistics Report (`statistics.php`)**
 - Shows question statistics for a completed round
 - Uses LEFT JOIN through participants to responses (ensures non-responders are counted with 0 points)
 - Columns: sortorder, questiontype, questionimages, questiontext, correctresponses, averagescore
 - Total participants count is shown as a subheader above the report (not in table)
 - Statistics columns use aggregation (SUM for correct, AVG for score) instead of subqueries
+- Actions: View answers (question_answers report), playback from the question
 - Downloadable
 - Used in: `results.php?view=statistics&roundid=X`
 
@@ -1067,6 +1076,7 @@ $this->add_action((new action(...))->add_callback(
 |---|---|---|
 | `questions.php` | `questions_page_hook()` | Load AMD modules for question preview |
 | `reportbuilder/.../questions.php` | `is_available()` | Show/hide preview action in questions report |
+| `results.php` | `results_page_hook($view, $round, $participantid, $roundquestionid)` | Render the report views of tool_kahoodleplus; `results.php` loads the round from `roundid`, `participantid` or `roundquestionid` |
 
 ### tool_kahoodleplus Assets
 
