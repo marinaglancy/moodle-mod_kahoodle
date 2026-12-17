@@ -126,7 +126,8 @@ class round_question extends base {
                 return "{$preview} / {$question} / {$results}";
             });
 
-        // Score column (minpoints - maxpoints).
+        // Score column (minpoints - maxpoints), "-" for a question type that is not graded.
+        $questionalias = $this->get_table_alias('kahoodle_questions');
         $columns[] = (new column(
             'score',
             new lang_string('score', 'mod_kahoodle'),
@@ -138,8 +139,13 @@ class round_question extends base {
             ->add_field("{$roundquestionalias}.maxpoints")
             ->add_field("{$kahoodlealias}.minpoints", 'default_minpoints')
             ->add_field("{$kahoodlealias}.maxpoints", 'default_maxpoints')
+            ->add_field("{$questionalias}.questiontype")
             ->set_is_sortable(false)
             ->add_callback(static function (?string $value, stdClass $row): string {
+                $questiontype = \mod_kahoodle\local\game\questions::get_question_type_instance($row->questiontype);
+                if ($questiontype && !$questiontype->is_graded()) {
+                    return '-';
+                }
                 $min = self::value_or_default($row->minpoints, $row->default_minpoints);
                 $max = self::value_or_default($row->maxpoints, $row->default_maxpoints);
                 return "{$min} - {$max}";

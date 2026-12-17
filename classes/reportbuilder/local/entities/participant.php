@@ -206,7 +206,7 @@ class participant extends base {
         $filters[] = (new filter(
             text::class,
             'displayname',
-            new lang_string('participantdisplayname', 'mod_kahoodle'),
+            new lang_string('participant', 'mod_kahoodle'),
             $this->get_entity_name(),
             "{$participantalias}.displayname"
         ))

@@ -631,7 +631,7 @@ Provides columns and filters for displaying round information.
 **Columns:**
 - `name`: Round name (plain text, falls back to "Round N" if empty)
 
-**Filters:** `name`
+**Filters:** `name`: one or several of the completed rounds of the activity (autocomplete on the round ID); the report calls `set_kahoodleid()` before adding the entity, so that the filter can list them
 
 #### System Reports (`reportbuilder/local/systemreports/`)
 
@@ -664,12 +664,12 @@ Provides columns and filters for displaying round information.
 - Header shows: back link to participants, participant avatar/name, user picture/name, total score
 
 **question_answers Report (`question_answers.php`)**
-- Shows the answer of every participant of a round to one question, best score first
-- Columns: participant, user (not in anonymous mode), response, correct, score, responsetime
+- Shows the answer of every participant to one question, best score first: in one round (parameter `roundid`), or in all completed rounds (`roundid` 0), each answer shown with the version of the question it was given to
+- Columns: round name (all rounds only), participant, user (not in anonymous mode), response, correct, score, responsetime
 - Actions: View answers (all answers of the participant)
 - Downloadable
-- Used in: `results.php?view=questionanswers&roundquestionid=X`, opened with "View answers" in the statistics report
-- Header shows: back link to the statistics, Previous and Next buttons and a list of the questions in the order of the questions list, the question text
+- Used in: `results.php?view=questionanswers&roundid=X&questionid=Y` and `results.php?view=questionanswers&id=CMID&questionid=Y`, opened with "View answers" in the statistics and all-rounds statistics reports
+- Header shows: back link to the statistics, Previous and Next buttons and a list of the questions in the order of the statistics report, the question text
 
 **statistics Report (`statistics.php`)**
 - Shows question statistics for a completed round
@@ -678,6 +678,7 @@ Provides columns and filters for displaying round information.
 - Total participants count is shown as a subheader above the report (not in table)
 - Statistics columns use aggregation (SUM for correct, AVG for score) instead of subqueries
 - Actions: View answers (question_answers report), playback from the question
+- Above it: "Play all" and "Answers by question" (the question_answers report of the first question)
 - Downloadable
 - Used in: `results.php?view=statistics&roundid=X`
 
@@ -700,6 +701,8 @@ Provides columns and filters for displaying round information.
 - Filters: questiontype, questiontext
 - Statistics columns use aggregation (SUM for participants/correct, AVG for score) instead of subqueries
 - Non-responders are included in averages with 0 points (via LEFT JOIN through participants)
+- Actions: View answers (question_answers report of all rounds), playback from the question
+- Above it: "Play all" and "Answers by question" (the question_answers report of the first question)
 - Downloadable
 - Used in: `results.php?id=X&view=allstatistics`
 
@@ -1076,7 +1079,7 @@ $this->add_action((new action(...))->add_callback(
 |---|---|---|
 | `questions.php` | `questions_page_hook()` | Load AMD modules for question preview |
 | `reportbuilder/.../questions.php` | `is_available()` | Show/hide preview action in questions report |
-| `results.php` | `results_page_hook($view, $round, $participantid, $roundquestionid)` | Render the report views of tool_kahoodleplus; `results.php` loads the round from `roundid`, `participantid` or `roundquestionid` |
+| `results.php` | `results_page_hook($view, $round, $participantid, $questionid)` | Render the report views of tool_kahoodleplus; `results.php` loads the round from `roundid` or `participantid`, or the all-rounds `statistics` pseudo-round from `id` |
 
 ### tool_kahoodleplus Assets
 

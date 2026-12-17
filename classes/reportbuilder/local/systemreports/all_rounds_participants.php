@@ -91,7 +91,7 @@ class all_rounds_participants extends system_report {
         $this->set_main_table('kahoodle', $kahoodlealias);
 
         // Set up round entity and join from kahoodle to rounds.
-        $roundentity = new round();
+        $roundentity = (new round())->set_kahoodleid($this->get_kahoodleid());
         $roundalias = $roundentity->get_table_alias('kahoodle_rounds');
         $roundsjoin = "JOIN {kahoodle_rounds} {$roundalias}
             ON {$roundalias}.kahoodleid = {$kahoodlealias}.id";

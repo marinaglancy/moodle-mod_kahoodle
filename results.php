@@ -31,14 +31,14 @@ require_once(__DIR__ . '/lib.php');
 $id = optional_param('id', 0, PARAM_INT);
 $roundid = optional_param('roundid', 0, PARAM_INT);
 $participantid = optional_param('participantid', 0, PARAM_INT);
-$roundquestionid = optional_param('roundquestionid', 0, PARAM_INT);
+$questionid = optional_param('questionid', 0, PARAM_INT);
 $view = optional_param('view', '', PARAM_ALPHANUMEXT);
 
 $PAGE->set_url('/mod/kahoodle/results.php', array_filter([
     'id' => $id,
     'roundid' => $roundid,
     'participantid' => $participantid,
-    'roundquestionid' => $roundquestionid,
+    'questionid' => $questionid,
     'view' => $view,
 ]));
 
@@ -46,12 +46,7 @@ if ($participantid && $view === 'details') {
     // Get round from participant.
     $statistics = statistics::create_for_participant_id($participantid, $roundid);
     $round = $statistics->get_all_rounds()[$roundid];
-} else if ($roundid && ($view === 'participants' || $view === 'statistics')) {
-    $statistics = statistics::create_for_round_id($roundid);
-    $round = $statistics->get_all_rounds()[$roundid];
-} else if ($roundquestionid) {
-    // Get round from the round question.
-    $roundid = $DB->get_field('kahoodle_round_questions', 'roundid', ['id' => $roundquestionid], MUST_EXIST);
+} else if ($roundid && in_array($view, ['participants', 'statistics', 'questionanswers'])) {
     $statistics = statistics::create_for_round_id($roundid);
     $round = $statistics->get_all_rounds()[$roundid];
 } else if ($id) {
@@ -75,7 +70,7 @@ echo $OUTPUT->header();
 $rendered = component_class_callback(
     '\\tool_kahoodleplus\\main',
     'results_page_hook',
-    [$view, $round ?? $statistics, $participantid, $roundquestionid]
+    [$view, $round ?? $statistics, $participantid, $questionid]
 );
 // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedIf
 if ($rendered) {

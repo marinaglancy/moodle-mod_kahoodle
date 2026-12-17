@@ -19,11 +19,11 @@ declare(strict_types=1);
 namespace mod_kahoodle\reportbuilder\local\entities;
 
 use core_reportbuilder\local\entities\base;
-use core_reportbuilder\local\filters\text;
-use core_reportbuilder\local\filters\select;
+use core_reportbuilder\local\filters\autocomplete;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\local\report\filter;
 use lang_string;
+use mod_kahoodle\constants;
 
 /**
  * Round entity for report builder
@@ -33,6 +33,20 @@ use lang_string;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class round extends base {
+    /** @var int|null The activity whose completed rounds the round filter offers */
+    protected ?int $kahoodleid = null;
+
+    /**
+     * Set the activity whose completed rounds the round filter offers; call it before adding the entity to a report
+     *
+     * @param int $kahoodleid
+     * @return self
+     */
+    public function set_kahoodleid(int $kahoodleid): self {
+        $this->kahoodleid = $kahoodleid;
+        return $this;
+    }
+
     /**
      * Database tables that this entity uses
      *
@@ -110,15 +124,39 @@ class round extends base {
 
         $filters = [];
 
-        // Round name filter.
+        // Round filter: one or several of the completed rounds of the activity.
+        $kahoodleid = $this->kahoodleid;
         $filters[] = (new filter(
-            text::class,
+            autocomplete::class,
             'name',
             new lang_string('round', 'mod_kahoodle'),
             $this->get_entity_name(),
-            "{$roundalias}.name"
+            "{$roundalias}.id"
         ))
-            ->add_joins($this->get_joins());
+            ->add_joins($this->get_joins())
+            ->set_options_callback(static function () use ($kahoodleid): array {
+                global $DB;
+                if (!$kahoodleid) {
+                    return [];
+                }
+                $rounds = $DB->get_records(
+                    'kahoodle_rounds',
+                    ['kahoodleid' => $kahoodleid],
+                    'timecreated, id',
+                    'id, name, currentstage'
+                );
+                $options = [];
+                $number = 0;
+                foreach ($rounds as $round) {
+                    $number++;
+                    if (in_array($round->currentstage, [constants::STAGE_REVISION, constants::STAGE_ARCHIVED])) {
+                        // A round whose name was cleared is named by its place, as new rounds are.
+                        $options[$round->id] = trim($round->name) === '' ?
+                            get_string('roundname', 'mod_kahoodle', $number) : format_string($round->name, true);
+                    }
+                }
+                return $options;
+            });
 
         return $filters;
     }
