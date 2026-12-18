@@ -22,6 +22,7 @@ use core_external\external_value;
 use mod_kahoodle\constants;
 use mod_kahoodle\local\entities\round;
 use mod_kahoodle\local\entities\round_question;
+use mod_kahoodle\local\game\instance;
 
 /**
  * Parameter definitions and checks shared by the Kahoodle web service functions
@@ -119,6 +120,34 @@ class helper {
     }
 
     /**
+     * Description of the displayoptions parameter, listing the options of every installed question type
+     *
+     * @param string $suffix Appended to the description, for example what happens to the options that are not given
+     * @return string
+     */
+    public static function displayoptions_description(string $suffix): string {
+        $lines = [];
+        foreach (\mod_kahoodle\local\game\questions::get_question_types() as $type) {
+            $description = $type->get_display_options_description();
+            if ($description !== '') {
+                $lines[] = '- ' . $type->get_type() . ': ' . $description;
+            }
+        }
+        return "Display options of the question as a JSON object. The options depend on the question type:\n" .
+            implode("\n", $lines) . "\n" . $suffix;
+    }
+
+    /**
+     * Display options of a question as the web service functions return them
+     *
+     * @param round_question $roundquestion
+     * @return string JSON object
+     */
+    public static function displayoptions_json(round_question $roundquestion): string {
+        return json_encode((object)$roundquestion->get_question_type()->get_display_options($roundquestion));
+    }
+
+    /**
      * Description of the questiontype parameter, listing the installed question types
      *
      * @return string
@@ -194,6 +223,7 @@ class helper {
     public static function settings_parameters(bool $forupdate): array {
         $optional = VALUE_DEFAULT;
         $default = fn($value) => $forupdate ? null : $value;
+        $displaydefaults = instance::get_default_display_options();
         return [
             'questionformat' => new external_value(
                 PARAM_INT,
@@ -251,6 +281,26 @@ class helper {
                 $optional,
                 $default(constants::DEFAULT_MIN_POINTS)
             ),
+            'showanswercount' => new external_value(
+                PARAM_INT,
+                'Whether the facilitator screen shows how many participants have answered the open question: ' .
+                '1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['showanswercount'])
+            ),
+            'autoadvance' => new external_value(
+                PARAM_INT,
+                'Whether the game shows the results one second after all participants have answered, ' .
+                'instead of waiting for the time to run out: 1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['autoadvance'])
+            ),
+            'shufflequestions' => new external_value(
+                PARAM_INT,
+                'Whether the questions are put in a random order when a round starts: 1 = yes, 0 = no.',
+                $optional,
+                $default($displaydefaults['shufflequestions'])
+            ),
         ];
     }
 
@@ -290,6 +340,12 @@ class helper {
                 '-1 = available but not shown on the course page (if the site allows it).',
                 $optional,
                 $default(1)
+            ),
+            'showdescription' => new external_value(
+                PARAM_BOOL,
+                'Whether the course page shows the description (intro) below the link to the activity.',
+                $optional,
+                $default(false)
             ),
             'idnumber' => new external_value(PARAM_RAW, 'ID number of the activity.', $optional, $default('')),
             'lang' => new external_value(

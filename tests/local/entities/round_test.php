@@ -449,6 +449,73 @@ final class round_test extends \advanced_testcase {
     }
 
     /**
+     * Rankings after a question count the questions in the order they were played
+     */
+    public function test_get_question_rankings_shuffled(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
+        $round = questions::get_last_round($kahoodle->id);
+
+        /** @var \mod_kahoodle_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_kahoodle');
+        $question1 = $generator->create_question(['kahoodleid' => $kahoodle->id]);
+        $question2 = $generator->create_question(['kahoodleid' => $kahoodle->id]);
+        $p1id = $generator->create_participant(['roundid' => $round->get_id(),
+            'userid' => $this->getDataGenerator()->create_user()->id]);
+        $p2id = $generator->create_participant(['roundid' => $round->get_id(),
+            'userid' => $this->getDataGenerator()->create_user()->id]);
+        $generator->create_response(['participantid' => $p1id, 'roundquestionid' => $question1->get_id(), 'points' => 100]);
+        $generator->create_response(['participantid' => $p2id, 'roundquestionid' => $question2->get_id(), 'points' => 50]);
+
+        // The round played the second question of the list first.
+        $DB->set_field('kahoodle_round_questions', 'displaystate', '{"position":2}', ['id' => $question1->get_id()]);
+        $DB->set_field('kahoodle_round_questions', 'displaystate', '{"position":1}', ['id' => $question2->get_id()]);
+        $this->set_round_stage($round, constants::STAGE_QUESTION_RESULTS, 2);
+        $round = round::create_from_id($round->get_id());
+
+        $stages = $round->get_all_stages();
+        $this->assertEquals($question2->get_id(), $stages[1]->get_round_question()->get_id());
+        $this->assertEquals(1, $stages[1]->get_question_number());
+
+        $rankings = $round->get_question_rankings(1);
+        $this->assertEquals(1, $rankings[$p2id]->minrank);
+        $this->assertEquals(2, $rankings[$p1id]->minrank);
+        $rankings = $round->get_question_rankings(2);
+        $this->assertEquals(1, $rankings[$p1id]->minrank);
+        $this->assertEquals(2, $rankings[$p2id]->minrank);
+    }
+
+    /**
+     * There is no leaderboard after a question worth 0 points, and never after the last question
+     */
+    public function test_get_all_stages_leaderboard(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
+        /** @var \mod_kahoodle_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_kahoodle');
+        $warmup = $generator->create_question(['kahoodleid' => $kahoodle->id, 'maxpoints' => 0, 'minpoints' => 0]);
+        $generator->create_question(['kahoodleid' => $kahoodle->id]);
+        $generator->create_question(['kahoodleid' => $kahoodle->id]);
+        $this->assertSame(0, $warmup->get_max_points());
+
+        $round = round::create_from_id($warmup->get_round()->get_id());
+        $signatures = array_map(fn($stage) => $stage->get_stage_signature(), $round->get_all_stages());
+        $this->assertSame([
+            'lobby',
+            'preview-1', 'question-1', 'results-1',
+            'preview-2', 'question-2', 'results-2', 'leaders-2',
+            'preview-3', 'question-3', 'results-3',
+            'revision',
+            'archived',
+        ], $signatures);
+    }
+
+    /**
      * Test round duplicate creates new round with copied questions
      */
     public function test_duplicate(): void {

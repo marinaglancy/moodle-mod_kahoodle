@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 use mod_kahoodle\constants;
+use mod_kahoodle\local\game\instance;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -35,6 +36,7 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         global $CFG;
 
         $mform = $this->_form;
+        $displaydefaults = instance::get_default_display_options();
 
         // General fieldset.
         $mform->addElement('header', 'general', get_string('general', 'form'));
@@ -88,6 +90,17 @@ class mod_kahoodle_mod_form extends moodleform_mod {
             get_string('allowrepeat_help', 'mod_kahoodle')
         );
         $mform->setDefault('allowrepeat', constants::DEFAULT_ALLOW_REPEAT);
+
+        // Display options, stored together as JSON.
+        foreach (['shufflequestions', 'showanswercount', 'autoadvance'] as $name) {
+            $mform->addElement(
+                'advcheckbox',
+                $name,
+                get_string($name, 'mod_kahoodle'),
+                get_string($name . '_help', 'mod_kahoodle')
+            );
+            $mform->setDefault($name, $displaydefaults[$name]);
+        }
 
         // Timing settings.
         $mform->addElement(
@@ -155,6 +168,18 @@ class mod_kahoodle_mod_form extends moodleform_mod {
         $this->standard_coursemodule_elements();
 
         $this->add_action_buttons();
+    }
+
+    /**
+     * Show the stored display options in their separate fields
+     *
+     * @param array $defaultvalues
+     */
+    public function data_preprocessing(&$defaultvalues) {
+        parent::data_preprocessing($defaultvalues);
+        if (!empty($this->_instance)) {
+            $defaultvalues = instance::get_display_options((object)$defaultvalues) + $defaultvalues;
+        }
     }
 
     /**

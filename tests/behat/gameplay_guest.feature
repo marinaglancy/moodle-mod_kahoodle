@@ -37,7 +37,8 @@ Feature: Guest users can participate in a Kahoodle activity
   @javascript
   Scenario: Guest joins, answers a question, and appears in the teacher's results
     Given the following config values are set as admin:
-      | requesttimeout   | 2 | realtimeplugin_phppoll |
+      | requesttimeout      | 2 | realtimeplugin_phppoll |
+      | disablekahoodleplus | 1 |                        |
     And the following "mod_kahoodle > questions" exist:
       | kahoodle      | questiontext       | questionconfig         |
       | Test Kahoodle | Capital of France? | London\n*Paris\nBerlin |

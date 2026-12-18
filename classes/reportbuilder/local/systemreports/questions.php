@@ -114,7 +114,7 @@ class questions extends system_report {
 
         // Add base fields for actions.
         $questionalias = $questionentity->get_table_alias('kahoodle_questions');
-        $this->add_base_fields("{$roundquestionalias}.id, {$questionalias}.id AS questionid");
+        $this->add_base_fields("{$roundquestionalias}.id, {$questionalias}.id AS questionid, {$questionalias}.questiontype");
 
         // Add columns.
         $this->add_columns();
@@ -210,6 +210,10 @@ class questions extends system_report {
      * @return void
      */
     protected function add_actions(): void {
+        // A question of a type that is not available can only be deleted.
+        $hastype = fn(\stdClass $row): bool =>
+            \mod_kahoodle\local\game\questions::get_question_type_instance($row->questiontype) !== null;
+
         // Preview action.
         $this->add_action((new action(
             new moodle_url('#'),
@@ -221,16 +225,17 @@ class questions extends system_report {
             ],
             false,
             new lang_string('previewquestion', 'mod_kahoodle')
-        ))->add_callback(fn() => component_class_callback('\\tool_kahoodleplus\\main', 'is_available', [])));
+        ))->add_callback(fn($row) => $hastype($row)
+            && component_class_callback('\\tool_kahoodleplus\\main', 'is_available', [])));
 
         // Edit action.
-        $this->add_action(new action(
+        $this->add_action((new action(
             new moodle_url('#'),
             new pix_icon('t/edit', ''),
             ['data-action' => 'mod_kahoodle-edit-question', 'data-roundquestionid' => ':id'],
             false,
             new lang_string('editquestion', 'mod_kahoodle')
-        ));
+        ))->add_callback($hastype));
 
         // Duplicate action - available if this round is fully editable, or if there's an editable round to duplicate into.
         $isfullyeditable = $this->get_round()->is_fully_editable();
@@ -243,13 +248,13 @@ class questions extends system_report {
             if (!$isfullyeditable) {
                 $attrs['data-targetroundid'] = $editableroundid;
             }
-            $this->add_action(new action(
+            $this->add_action((new action(
                 new moodle_url('#'),
                 new pix_icon('t/copy', ''),
                 $attrs,
                 false,
                 new lang_string('duplicatequestion', 'mod_kahoodle')
-            ));
+            ))->add_callback($hastype));
         }
 
         // Delete action (only for fully editable rounds).

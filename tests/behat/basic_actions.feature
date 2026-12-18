@@ -71,29 +71,35 @@ Feature: Basic operations with module Kahoodle
     And I am on "Course 1" course homepage with editing mode on
     And I add a "Kahoodle" to section 1 using the activity chooser
     And I set the following fields to these values:
-      | Name                                | Custom Kahoodle      |
-      | Description                         | Custom settings test |
-      | Allow repeat participation          | 1                    |
-      | lobbyduration[number]               | 2                    |
-      | lobbyduration[timeunit]             | minutes              |
-      | Question preview duration, seconds  | 10                   |
-      | Question duration, seconds          | 45                   |
-      | Question results duration, seconds  | 15                   |
-      | Maximum points                      | 2000                 |
-      | Minimum points                      | 750                  |
+      | Name                               | Custom Kahoodle      |
+      | Description                        | Custom settings test |
+      | Allow repeat participation         | 1                    |
+      | Shuffle questions                  | 1                    |
+      | lobbyduration[number]              | 2                    |
+      | lobbyduration[timeunit]            | minutes              |
+      | Question preview duration, seconds | 10                   |
+      | Question duration, seconds         | 45                   |
+      | Question results duration, seconds | 15                   |
+      | Show answer count                  | 1                    |
+      | Move on early                      | 1                    |
+      | Maximum points                     | 2000                 |
+      | Minimum points                     | 750                  |
     And I press "Save and return to course"
     Then I should see "Custom Kahoodle"
     When I open "Custom Kahoodle" actions menu
     And I click on "Edit settings" "link" in the "Custom Kahoodle" activity
     Then the following fields match these values:
-      | Allow repeat participation          | 1       |
-      | lobbyduration[number]               | 2       |
-      | lobbyduration[timeunit]             | minutes |
-      | Question preview duration, seconds  | 10      |
-      | Question duration, seconds          | 45      |
-      | Question results duration, seconds  | 15      |
-      | Maximum points                      | 2000    |
-      | Minimum points                      | 750     |
+      | Allow repeat participation         | 1       |
+      | Shuffle questions                  | 1       |
+      | lobbyduration[number]              | 2       |
+      | lobbyduration[timeunit]            | minutes |
+      | Question preview duration, seconds | 10      |
+      | Question duration, seconds         | 45      |
+      | Question results duration, seconds | 15      |
+      | Show answer count                  | 1       |
+      | Move on early                      | 1       |
+      | Maximum points                     | 2000    |
+      | Minimum points                     | 750     |
 
   @javascript
   Scenario: Verifying default Kahoodle settings
@@ -106,14 +112,34 @@ Feature: Basic operations with module Kahoodle
     And I press "Save and display"
     And I navigate to "Settings" in current page administration
     Then the following fields match these values:
-      | Allow repeat participation          | 1       |
-      | lobbyduration[number]               | 5       |
-      | lobbyduration[timeunit]             | minutes |
-      | Question preview duration, seconds  | 5       |
-      | Question duration, seconds          | 15      |
-      | Question results duration, seconds  | 10      |
-      | Maximum points                      | 1000    |
-      | Minimum points                      | 500     |
+      | Allow repeat participation         | 1       |
+      | Shuffle questions                  | 0       |
+      | lobbyduration[number]              | 5       |
+      | lobbyduration[timeunit]            | minutes |
+      | Question preview duration, seconds | 5       |
+      | Question duration, seconds         | 15      |
+      | Question results duration, seconds | 10      |
+      | Show answer count                  | 0       |
+      | Move on early                      | 0       |
+      | Maximum points                     | 1000    |
+      | Minimum points                     | 500     |
+
+  @javascript
+  Scenario: New Kahoodle activities take the defaults from the plugin settings
+    Given I log in as "admin"
+    And I navigate to "Plugins > Activity modules > Kahoodle" in site administration
+    And I set the following fields to these values:
+      | Show answer count | 1 |
+      | Shuffle questions | 1 |
+    And I press "Save changes"
+    And I log out
+    When I log in as "teacher1"
+    And I am on "Course 1" course homepage with editing mode on
+    And I add a "Kahoodle" to section 1 using the activity chooser
+    Then the following fields match these values:
+      | Shuffle questions | 1 |
+      | Show answer count | 1 |
+      | Move on early     | 0 |
 
   @javascript
   Scenario: Deleting Kahoodle module

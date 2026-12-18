@@ -264,10 +264,19 @@
 /* Progress bar */
 .mod_kahoodle-progress {
     margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.mod_kahoodle-answer-progress {
+    color: var(--mod_kahoodle-light);
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .mod_kahoodle-progress-bar {
-    width: 100%;
+    flex: 1;
     height: 12px;
     background: var(--mod_kahoodle-progress-bg);
     border-radius: 6px;
@@ -1426,6 +1435,18 @@
 .mod_kahoodle-result-incorrect {
     background: linear-gradient(135deg, #f44336, #d32f2f);
     box-shadow: 0 8px 32px rgba(244, 67, 54, 0.4);
+    color: white;
+}
+
+.mod_kahoodle-result-partial {
+    background: linear-gradient(135deg, #ffb300, #f57c00);
+    box-shadow: 0 8px 32px rgba(245, 124, 0, 0.4);
+    color: white;
+}
+
+.mod_kahoodle-result-received {
+    background: linear-gradient(135deg, #5c6bc0, #3d4db8);
+    box-shadow: 0 8px 32px rgba(61, 77, 184, 0.4);
     color: white;
 }
 

@@ -198,8 +198,11 @@ class participant implements \renderable, \templatable {
         // Results and leaders stages: add answer feedback.
         if ($stagename === constants::STAGE_QUESTION_RESULTS || $stagename === constants::STAGE_LEADERS) {
             if ($response) {
-                $data['iscorrect'] = (bool)$response->iscorrect;
+                $status = $questiontype->get_result_status($roundquestion, $response);
+                $data['is' . $status] = true;
+                $data['resulttext'] = $questiontype->get_result_text($roundquestion, $status);
                 $data['points'] = (int)$response->points;
+                $data['haspoints'] = $response->points > 0;
             } else {
                 $data['timeup'] = true;
             }

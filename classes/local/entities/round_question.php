@@ -34,6 +34,8 @@ class round_question {
     protected ?round $round = null;
     /** @var \mod_kahoodle\local\questiontypes\base|null The question type instance */
     protected ?\mod_kahoodle\local\questiontypes\base $type = null;
+    /** @var int|null Number of the question as it is played, when the round has set it */
+    protected ?int $questionnumber = null;
 
     /**
      * Protected constructor
@@ -53,7 +55,7 @@ class round_question {
         $fields = array_merge(
             ["rq.id", "rq.roundid", "rq.questionversionid", "rq.sortorder", "rq.timecreated", "rq.timemodified"],
             array_map(fn($field) => "rq.$field", constants::FIELDS_ROUND_QUESTION),
-            ["qv.questionid", "qv.version"],
+            ["rq.displaystate", "qv.questionid", "qv.version"],
             array_map(fn($field) => "qv.$field", constants::FIELDS_QUESTION_VERSION),
             ["q.kahoodleid", "q.questiontype"],
             ['k.questionformat'] // Kahoodle field needed to determine question text format.
@@ -122,7 +124,7 @@ class round_question {
     }
 
     /**
-     * Get all round questions for a given round
+     * Get all round questions for a given round, in the order of the questions list
      *
      * @param round $round The round entity
      * @return round_question[]
@@ -165,6 +167,7 @@ class round_question {
             'kahoodleid' => $round->get_kahoodleid(),
             'questiontype' => $type->get_type(),
             'questionformat' => $round->get_kahoodle()->questionformat,
+            'displaystate' => null,
         ];
         foreach (constants::FIELDS_ROUND_QUESTION as $field) {
             $record->$field = null;
@@ -191,7 +194,32 @@ class round_question {
     }
 
     /**
+     * Whether the type of this question is available on the site
+     *
+     * A question of a type that is not available, for example of tool_kahoodleplus when it is not installed,
+     * is skipped in the game and can only be deleted.
+     *
+     * @return bool
+     */
+    public function has_question_type(): bool {
+        return \mod_kahoodle\local\game\questions::get_question_type_instance("" . $this->data->questiontype) !== null;
+    }
+
+    /**
+     * Throw an exception if the type of this question is not available on the site
+     *
+     * @throws \moodle_exception
+     */
+    public function require_question_type(): void {
+        if (!$this->has_question_type()) {
+            throw new \moodle_exception('questiontypemissing_error', 'mod_kahoodle', '', s($this->data->questiontype));
+        }
+    }
+
+    /**
      * Get the question type instance for this question
+     *
+     * A question of a type that is not available gets the default type.
      *
      * @return \mod_kahoodle\local\questiontypes\base
      */
@@ -227,6 +255,37 @@ class round_question {
      */
     public function get_data(): stdClass {
         return $this->data;
+    }
+
+    /**
+     * State of the question that the round saved when it started, such as the order of shuffled answers
+     *
+     * @return array Empty when the round has not started or saved nothing
+     */
+    public function get_display_state(): array {
+        $state = json_decode($this->data->displaystate ?? '', true);
+        return is_array($state) ? $state : [];
+    }
+
+    /**
+     * Number of the question in the round as it is played, starting from 1
+     *
+     * It is the place in the questions list, unless the round put the questions in a random order when it started.
+     * The round numbers the questions again when it skips questions of a type that is not available.
+     *
+     * @return int
+     */
+    public function get_question_number(): int {
+        return $this->questionnumber ?? (int)($this->get_display_state()['position'] ?? $this->data->sortorder);
+    }
+
+    /**
+     * Set the number of the question as it is played
+     *
+     * @param int $questionnumber
+     */
+    public function set_question_number(int $questionnumber): void {
+        $this->questionnumber = $questionnumber;
     }
 
     /**
@@ -381,10 +440,9 @@ class round_question {
         } else if ($stage === constants::STAGE_QUESTION_RESULTS) {
             return $this->data->questionresultsduration ?? $this->get_round()->get_kahoodle()->questionresultsduration;
         } else if ($stage === constants::STAGE_LEADERS) {
-            // Live game shows leaderboard after each question. Except for non-graded questions.
+            // Live game shows leaderboard after each question, unless the question type says otherwise.
             // No leaderboard after the last question.
-            return $this->get_max_points() > 0 ?
-            constants::DEFAULT_LEADERS_DURATION : 0;
+            return $this->get_question_type()->show_leaderboard($this) ? constants::DEFAULT_LEADERS_DURATION : 0;
         } else {
             return 0;
         }
@@ -393,9 +451,14 @@ class round_question {
     /**
      * Maximum points for this question, 0 means it is not graded
      *
+     * Questions of a type that is not graded always have 0.
+     *
      * @return int
      */
     public function get_max_points(): int {
+        if (!$this->get_question_type()->is_graded()) {
+            return 0;
+        }
         return $this->data->maxpoints ?? $this->get_round()->get_kahoodle()->maxpoints;
     }
 }

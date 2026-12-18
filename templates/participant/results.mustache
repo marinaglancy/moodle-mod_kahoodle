@@ -22,8 +22,10 @@
     Context variables:
     * sortorder - Current question number
     * timeup - Whether time ran out
-    * iscorrect - Whether the answer was correct
+    * iscorrect, ispartial, isincorrect, isreceived - The result of the answer, only one of them is set
+    * resulttext - Text for the result of the answer, such as "Correct!"
     * points - Points earned for this question
+    * haspoints - Whether the answer earned any points
     * rankstatus - Text describing rank position (e.g. "13 points behind John")
 
     Example context (json):
@@ -31,7 +33,9 @@
         "sortorder": 1,
         "timeup": false,
         "iscorrect": true,
+        "resulttext": "Correct!",
         "points": 847,
+        "haspoints": true,
         "rankstatus": "",
         "avatarurl": "/user/pix.php/2/f1.jpg",
         "displayname": "Alex Johnson"
@@ -52,24 +56,39 @@
     </div>
     {{/timeup}}
     {{^timeup}}
+    <div class="mod_kahoodle-participant-result-status">{{resulttext}}</div>
     {{#iscorrect}}
-    <div class="mod_kahoodle-participant-result-status">{{#str}}correct, mod_kahoodle{{/str}}</div>
     <div class="mod_kahoodle-participant-icon mod_kahoodle-result-correct">
         <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
     </div>
-    <div class="mod_kahoodle-participant-result-score">+{{points}}</div>
     {{/iscorrect}}
-    {{^iscorrect}}
-    <div class="mod_kahoodle-participant-result-status">{{#str}}incorrect, mod_kahoodle{{/str}}</div>
+    {{#ispartial}}
+    <div class="mod_kahoodle-participant-icon mod_kahoodle-result-partial">
+        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    </div>
+    {{/ispartial}}
+    {{#isincorrect}}
     <div class="mod_kahoodle-participant-icon mod_kahoodle-result-incorrect">
         <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
     </div>
-    {{/iscorrect}}
+    {{/isincorrect}}
+    {{#isreceived}}
+    <div class="mod_kahoodle-participant-icon mod_kahoodle-result-received">
+        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    </div>
+    {{/isreceived}}
+    {{#haspoints}}
+    <div class="mod_kahoodle-participant-result-score">+{{points}}</div>
+    {{/haspoints}}
     {{/timeup}}
     <div class="mod_kahoodle-participant-rank">{{{rankstatus}}}</div>
 </div>

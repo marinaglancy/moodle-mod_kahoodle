@@ -27,6 +27,21 @@ class constants {
     /** @var int Default value for allow repeat participation */
     public const DEFAULT_ALLOW_REPEAT = 1;
 
+    /**
+     * @var int[] Display options stored as JSON in kahoodle.displayoptions, with the values that apply when one is not stored
+     *
+     * New activities take their defaults from the plugin settings, which default to these values.
+     *
+     * - showanswercount: show the facilitator how many participants have answered the open question
+     * - autoadvance: move on to the results one second after all participants have answered
+     * - shufflequestions: put the questions in a random order when a round starts
+     */
+    public const DISPLAY_OPTIONS = [
+        'showanswercount' => 0,
+        'autoadvance' => 0,
+        'shufflequestions' => 0,
+    ];
+
     /** @var int Default lobby duration in seconds (5 minutes) */
     public const DEFAULT_LOBBY_DURATION = 300;
 
@@ -119,13 +134,29 @@ class constants {
     /** @var string Round stage: archived (round completed and archived) */
     public const STAGE_ARCHIVED = 'archived';
 
+    /** @var string Result of an answer: correct */
+    public const RESULT_CORRECT = 'correct';
+
+    /** @var string Result of an answer: partially correct */
+    public const RESULT_PARTIAL = 'partial';
+
+    /** @var string Result of an answer: incorrect */
+    public const RESULT_INCORRECT = 'incorrect';
+
+    /** @var string Result of an answer to a question that has no correct answer: the answer was received */
+    public const RESULT_RECEIVED = 'received';
+
     /** @var array Fields in the table kahoodle_question_versions, except for primary/foreign keys, version, time stamps */
     public const FIELDS_QUESTION_VERSION = [
         'questiontext',
         'questionconfig',
+        'displayoptions',
     ];
 
-    /** @var array Fields in the table kahoodle_round_questions, except for primary/foreign keys, sortorder, time stamps */
+    /**
+     * @var array Fields in the table kahoodle_round_questions, except for primary/foreign keys, sortorder, time stamps
+     *     and displaystate, which the question type saves when the round starts
+     */
     public const FIELDS_ROUND_QUESTION = [
         'questionpreviewduration',
         'questionduration',

@@ -21,7 +21,8 @@
 
     Context variables required for this template (from typedata):
     * options - Array of answer options, each containing:
-        * optionnumber - The option number (1-8)
+        * optionnumber - The option number (1-8), sent as the answer
+        * position - Where the option is shown (1-8), which sets its colour
         * letter - The letter label (A, B, C, etc.)
         * text - The option text
     * optioncount - Number of options (2-8)
@@ -42,10 +43,10 @@
         "typeismultichoice": true,
         "typedata": {
             "options": [
-                {"optionnumber": 1, "letter": "A", "text": "5 days"},
-                {"optionnumber": 2, "letter": "B", "text": "50 days"},
-                {"optionnumber": 3, "letter": "C", "text": "200 days"},
-                {"optionnumber": 4, "letter": "D", "text": "You cannot walk around the world, there is an ocean"}
+                {"optionnumber": 1, "position": 1, "letter": "A", "text": "5 days"},
+                {"optionnumber": 2, "position": 2, "letter": "B", "text": "50 days"},
+                {"optionnumber": 3, "position": 3, "letter": "C", "text": "200 days"},
+                {"optionnumber": 4, "position": 4, "letter": "D", "text": "You cannot walk around the world, there is an ocean"}
             ],
             "optioncount": 4,
             "manyoptions": false
@@ -59,7 +60,7 @@
 <div class="mod_kahoodle-options{{#manyoptions}} mod_kahoodle-options-many{{/manyoptions}}">
     <div class="mod_kahoodle-options-grid{{#manyoptions}} mod_kahoodle-options-grid-compact{{/manyoptions}}">
         {{#options}}
-        <div class="mod_kahoodle-option mod_kahoodle-option{{optionnumber}}" data-option="{{optionnumber}}">
+        <div class="mod_kahoodle-option mod_kahoodle-option{{position}}" data-option="{{optionnumber}}">
             <div class="mod_kahoodle-option-icon">
                 <span class="mod_kahoodle-icon-letter">{{{letter}}}</span>
             </div>

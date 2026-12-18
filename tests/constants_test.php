@@ -55,7 +55,7 @@ final class constants_test extends \advanced_testcase {
 
     /**
      * Test that FIELDS_ROUND_QUESTION matches kahoodle_round_questions table columns
-     * minus primary/foreign keys, sortorder, and timestamps.
+     * minus primary/foreign keys, sortorder, timestamps and displaystate.
      */
     public function test_fields_round_question(): void {
         global $DB;
@@ -63,10 +63,10 @@ final class constants_test extends \advanced_testcase {
         $columns = array_keys($DB->get_columns('kahoodle_round_questions'));
 
         // Excluded: primary key (id), foreign keys (roundid, questionversionid), sortorder,
-        // timestamps (timecreated, timemodified).
+        // timestamps (timecreated, timemodified), and displaystate, which is not a setting.
         $excluded = [
             'id', 'roundid', 'questionversionid', 'sortorder',
-            'timecreated', 'timemodified',
+            'timecreated', 'timemodified', 'displaystate',
         ];
         $expected = array_values(array_diff($columns, $excluded));
 
@@ -79,7 +79,7 @@ final class constants_test extends \advanced_testcase {
             $expected,
             $actual,
             'FIELDS_ROUND_QUESTION does not match kahoodle_round_questions table columns ' .
-            '(minus id, roundid, questionversionid, sortorder, timecreated, timemodified)'
+            '(minus id, roundid, questionversionid, sortorder, timecreated, timemodified, displaystate)'
         );
     }
 }

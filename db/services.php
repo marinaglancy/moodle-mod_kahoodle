@@ -37,7 +37,7 @@ $functions = [
             'Add their questions afterwards with mod_kahoodle_create_questions.',
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:addinstance',
-        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['create', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['teacher', 'create', 'content']],
     ],
 
     'mod_kahoodle_pre_update' => [
@@ -46,7 +46,7 @@ $functions = [
             'with mod_kahoodle_update_module.',
         'type' => 'read',
         'capabilities' => 'moodle/course:manageactivities',
-        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['read', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['teacher', 'content']],
     ],
 
     'mod_kahoodle_update_module' => [
@@ -55,7 +55,7 @@ $functions = [
             'visibility, timing, points and identity mode. Call mod_kahoodle_pre_update first.',
         'type' => 'write',
         'capabilities' => 'moodle/course:manageactivities',
-        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['update', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['teacher', 'update', 'content']],
     ],
 
     'mod_kahoodle_get_questions' => [
@@ -64,7 +64,7 @@ $functions = [
             'optionally with their answers, timing and points.',
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:manage_questions',
-        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['read', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['teacher', 'content', 'lookup']],
     ],
 
     'mod_kahoodle_question_pre_update' => [
@@ -73,7 +73,7 @@ $functions = [
             'mod_kahoodle_update_question.',
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:manage_questions',
-        'tool_aiagent' => ['relevancescore' => 6, 'tags' => ['read', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 6, 'tags' => ['teacher', 'content']],
     ],
 
     'mod_kahoodle_create_questions' => [
@@ -81,7 +81,7 @@ $functions = [
         'description' => 'Add (create, write, generate) questions to a Kahoodle activity, before its next round starts.',
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:manage_questions',
-        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['create', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['teacher', 'create', 'content']],
     ],
 
     'mod_kahoodle_update_question' => [
@@ -91,7 +91,7 @@ $functions = [
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:manage_questions',
         'ajax' => true,
-        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['update', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 8, 'tags' => ['teacher', 'update', 'content']],
     ],
 
     'mod_kahoodle_delete_questions' => [
@@ -100,7 +100,7 @@ $functions = [
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:manage_questions',
         'ajax' => true,
-        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['delete', 'content', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['teacher', 'delete', 'content']],
     ],
 
     'mod_kahoodle_prepare_round' => [
@@ -109,7 +109,7 @@ $functions = [
             'questions can be added, removed and moved again.',
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:facilitate',
-        'tool_aiagent' => ['relevancescore' => 6, 'tags' => ['create', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 6, 'tags' => ['teacher', 'create', 'participation']],
     ],
 
     'mod_kahoodle_get_rounds' => [
@@ -118,7 +118,7 @@ $functions = [
             'number of participants and scores.',
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:viewresults',
-        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['read', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['teacher', 'participation', 'lookup']],
     ],
 
     'mod_kahoodle_get_round_results' => [
@@ -126,7 +126,7 @@ $functions = [
         'description' => 'Get the results (leaderboard, ranks, scores, correct answers) of one round of a Kahoodle activity.',
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:viewresults',
-        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['read', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 7, 'tags' => ['teacher', 'personaldata', 'participation']],
     ],
 
     // Functions for the Kahoodle pages. The AI agent starts with them disabled.
@@ -136,7 +136,7 @@ $functions = [
         'type' => 'write',
         'capabilities' => 'mod/kahoodle:manage_questions',
         'ajax' => true,
-        'tool_aiagent' => ['relevancescore' => 2, 'tags' => ['create', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 2, 'tags' => ['teacher', 'create', 'content', 'ui']],
     ],
 
     'mod_kahoodle_preview_questions' => [
@@ -145,7 +145,7 @@ $functions = [
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:manage_questions',
         'ajax' => true,
-        'tool_aiagent' => ['relevancescore' => 1, 'tags' => ['read', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 1, 'tags' => ['teacher', 'content', 'ui']],
     ],
 
     'mod_kahoodle_playback_stages' => [
@@ -154,7 +154,7 @@ $functions = [
         'type' => 'read',
         'capabilities' => 'mod/kahoodle:viewresults',
         'ajax' => true,
-        'tool_aiagent' => ['relevancescore' => 1, 'tags' => ['read', 'teacher']],
+        'tool_aiagent' => ['relevancescore' => 1, 'tags' => ['teacher', 'personaldata', 'participation', 'ui']],
     ],
 ];
 

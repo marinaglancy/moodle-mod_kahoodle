@@ -172,5 +172,36 @@ function xmldb_kahoodle_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026021700, 'kahoodle');
     }
 
+    if ($oldversion < 2026121401) {
+        // Add the field for display options such as showing the answer count and shuffling.
+        $table = new xmldb_table('kahoodle');
+        $field = new xmldb_field('displayoptions', XMLDB_TYPE_TEXT, null, null, null, null, null, 'identitymode');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Kahoodle savepoint reached.
+        upgrade_mod_savepoint(true, 2026121401, 'kahoodle');
+    }
+
+    if ($oldversion < 2026121500) {
+        // Add the display options of each question version, such as shuffling the answers.
+        $table = new xmldb_table('kahoodle_question_versions');
+        $field = new xmldb_field('displayoptions', XMLDB_TYPE_TEXT, null, null, null, null, null, 'questionconfig');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Add the display state of each question in a round, such as the order of the answers.
+        $table = new xmldb_table('kahoodle_round_questions');
+        $field = new xmldb_field('displaystate', XMLDB_TYPE_TEXT, null, null, null, null, null, 'minpoints');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Kahoodle savepoint reached.
+        upgrade_mod_savepoint(true, 2026121500, 'kahoodle');
+    }
+
     return true;
 }

@@ -18,6 +18,7 @@ namespace mod_kahoodle\external;
 
 use core_external\external_api;
 use mod_kahoodle\constants;
+use mod_kahoodle\local\game\instance;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_kahoodle\external\create_modules::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_kahoodle\external\pre_update::class)]
@@ -60,14 +61,16 @@ final class modules_test extends \advanced_testcase {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course(['numsections' => 2]);
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        set_config('shufflequestions', 1, 'mod_kahoodle');
 
         $result = self::call('mod_kahoodle_create_modules', [
             'courseid' => $course->id,
             'modules' => [
                 ['name' => 'Quiz one', 'section' => 1, 'questionformat' => constants::QUESTIONFORMAT_RICHTEXT,
-                    'tags' => ['games'], 'visible' => 0],
+                    'tags' => ['games'], 'visible' => 0, 'showdescription' => true],
                 ['name' => 'Quiz two', 'visible' => -1],
-                ['name' => 'Quiz three', 'identitymode' => constants::IDENTITYMODE_ANONYMOUS, 'maxpoints' => 2000],
+                ['name' => 'Quiz three', 'identitymode' => constants::IDENTITYMODE_ANONYMOUS, 'maxpoints' => 2000,
+                    'autoadvance' => 1],
             ],
         ]);
 
@@ -80,12 +83,16 @@ final class modules_test extends \advanced_testcase {
         $this->assertEquals(constants::QUESTIONFORMAT_RICHTEXT, $first->questionformat);
         $cm = get_coursemodule_from_id('kahoodle', $result['modules'][0]['cmid']);
         $this->assertEquals(0, $cm->visible);
+        $this->assertEquals(1, $cm->showdescription);
         $this->assertSame(['games'], array_values(\core_tag_tag::get_item_tags_array('core', 'course_modules', $cm->id)));
 
         $third = $DB->get_record('kahoodle', ['id' => $result['modules'][1]['kahoodleid']]);
         $this->assertEquals(constants::IDENTITYMODE_ANONYMOUS, $third->identitymode);
         $this->assertEquals(2000, $third->maxpoints);
         $this->assertEquals(constants::DEFAULT_MIN_POINTS, $third->minpoints);
+        $expected = ['autoadvance' => 1, 'shufflequestions' => 1] + constants::DISPLAY_OPTIONS;
+        $this->assertEquals($expected, instance::get_display_options($third));
+        $this->assertEquals(0, $DB->get_field('course_modules', 'showdescription', ['id' => $result['modules'][1]['cmid']]));
     }
 
     /**
@@ -161,24 +168,37 @@ final class modules_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
         $kahoodle = $this->getDataGenerator()->create_module('kahoodle', [
-            'course' => $course->id, 'name' => 'Before', 'intro' => '<p>Intro</p>', 'questionduration' => 25]);
+            'course' => $course->id, 'name' => 'Before', 'intro' => '<p>Intro</p>', 'questionduration' => 25,
+            'shufflequestions' => 1]);
 
         $before = self::call('mod_kahoodle_pre_update', ['cmid' => $kahoodle->cmid]);
         $this->assertSame('Before', $before['name']);
         $this->assertSame('<p>Intro</p>', $before['intro']);
         $this->assertSame(25, $before['questionduration']);
         $this->assertSame(1, $before['visible']);
+        $this->assertFalse($before['showdescription']);
         $this->assertTrue($before['lastroundeditable']);
         $this->assertSame(0, $before['questioncount']);
+        $this->assertSame(0, $before['showanswercount']);
+        $this->assertSame(0, $before['autoadvance']);
+        $this->assertSame(1, $before['shufflequestions']);
+        $this->assertArrayNotHasKey('shuffleanswers', $before);
 
         self::call('mod_kahoodle_update_module', [
-            'cmid' => $kahoodle->cmid, 'name' => 'After', 'maxpoints' => 3000, 'tags' => ['quiz']]);
+            'cmid' => $kahoodle->cmid, 'name' => 'After', 'maxpoints' => 3000, 'tags' => ['quiz'], 'showdescription' => true,
+            'showanswercount' => 1, 'autoadvance' => 1]);
 
         $after = self::call('mod_kahoodle_pre_update', ['cmid' => $kahoodle->cmid]);
         $this->assertSame('After', $after['name']);
         $this->assertSame(3000, $after['maxpoints']);
         $this->assertSame(['quiz'], $after['tags']);
-        $unchanged = array_diff_key($before, ['name' => 1, 'maxpoints' => 1, 'tags' => 1]);
+        $this->assertTrue($after['showdescription']);
+        $this->assertSame(1, $after['showanswercount']);
+        $this->assertSame(1, $after['autoadvance']);
+        // The display options that were not given keep their values.
+        $changed = ['name' => 1, 'maxpoints' => 1, 'tags' => 1, 'showdescription' => 1, 'showanswercount' => 1,
+            'autoadvance' => 1];
+        $unchanged = array_diff_key($before, $changed);
         $this->assertSame($unchanged, array_intersect_key($after, $unchanged));
     }
 

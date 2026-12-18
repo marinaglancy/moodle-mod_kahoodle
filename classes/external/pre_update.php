@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_kahoodle\local\game\instance;
 use mod_kahoodle\local\game\questions;
 
 /**
@@ -63,14 +64,16 @@ class pre_update extends external_api {
             'intro' => $kahoodle->intro,
             'introformat' => (int)$kahoodle->introformat,
             'visible' => !$cm->visible ? 0 : ($cm->visibleoncoursepage ? 1 : -1),
+            'showdescription' => (bool)$cm->showdescription,
             'idnumber' => (string)$cm->idnumber,
             'lang' => (string)$cm->lang,
             'tags' => array_values(\core_tag_tag::get_item_tags_array('core', 'course_modules', $cm->id)),
             'questioncount' => $round->get_questions_count(),
             'lastroundeditable' => $round->is_fully_editable(),
         ];
+        $settings = instance::get_display_options($kahoodle) + (array)$kahoodle;
         foreach (array_keys(helper::settings_parameters(true)) as $field) {
-            $result[$field] = (int)$kahoodle->$field;
+            $result[$field] = (int)$settings[$field];
         }
         return $result;
     }
@@ -96,6 +99,7 @@ class pre_update extends external_api {
                 PARAM_INT,
                 '1 = shown on the course page, 0 = hidden, -1 = available but not shown on the course page'
             ),
+            'showdescription' => new external_value(PARAM_BOOL, 'Whether the course page shows the description'),
             'idnumber' => new external_value(PARAM_RAW, 'ID number'),
             'lang' => new external_value(PARAM_RAW, 'Forced language, empty when none'),
             'tags' => new external_multiple_structure(new external_value(PARAM_TAG, 'Tag name'), 'Tags'),

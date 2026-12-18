@@ -24,13 +24,18 @@
     * isedit - Boolean indicating if it is rendered for teachers when they edit the questions
     * isplayback - Boolean indicating if it is rendered for playback from statistics reports
     * isrevision - Boolean indicating if this is the final revision/leaderboard stage
+    * showanswercount - Boolean indicating if the number of participants who have answered is shown
+    * answerprogress - Optional, only in the question stage of a live game: how many participants
+      have answered (answered) out of all participants (total)
 
 
     Example context (json):
     {
         "cancontrol": true,
-        "isedit": true,
-        "isplayback": false
+        "isedit": false,
+        "isplayback": false,
+        "showanswercount": true,
+        "answerprogress": {"answered": 18, "total": 22}
     }
 }}
 <footer class="mod_kahoodle-footer">
@@ -40,6 +45,11 @@
         <div class="mod_kahoodle-progress-bar">
             <div class="mod_kahoodle-progress-fill" style="width: 0%;"></div>
         </div>
+        {{#showanswercount}}{{#answerprogress}}
+        <div class="mod_kahoodle-answer-progress">
+            {{#str}}answerprogress, mod_kahoodle, { "answered": "{{answered}}", "total": "{{total}}" }{{/str}}
+        </div>
+        {{/answerprogress}}{{/showanswercount}}
     </div>
 
     {{! Teacher controls }}

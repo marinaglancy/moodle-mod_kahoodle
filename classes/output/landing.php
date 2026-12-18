@@ -106,6 +106,11 @@ class landing implements renderable, templatable {
             $data->realtimewarning = get_string('error_realtime_disabled_teacher', 'mod_kahoodle');
         }
 
+        // Warn teachers/managers about questions of a type that is not available.
+        if (($canfacilitate || $canmanagequestions) && $this->round->get_skipped_questions_count()) {
+            $data->questiontypeswarning = get_string('questiontypesmissing_warning', 'mod_kahoodle');
+        }
+
         // Determine which section to show based on stage and capabilities.
         if ($stage === constants::STAGE_PREPARATION) {
             // Round is in preparation stage.

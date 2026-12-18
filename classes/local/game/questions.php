@@ -31,8 +31,8 @@ use mod_kahoodle\local\entities\round_question;
  */
 class questions {
     /**
-     * Static cache for question type instances
-     * @var null|array
+     * Static cache for the question types of mod_kahoodle, by name
+     * @var array|null
      */
     protected static ?array $questiontypescache = null;
 
@@ -52,7 +52,8 @@ class questions {
                 $types
             );
         }
-        return array_values(self::$questiontypescache);
+        $extra = component_class_callback('\\tool_kahoodleplus\\main', 'get_question_types', [], []);
+        return array_values(array_merge(self::$questiontypescache, $extra));
     }
 
     /**
@@ -62,8 +63,12 @@ class questions {
      * @return \mod_kahoodle\local\questiontypes\base|null The question type instance or null if not found
      */
     public static function get_question_type_instance(string $type): ?\mod_kahoodle\local\questiontypes\base {
-        self::get_question_types(); // Ensure cache is populated.
-        return self::$questiontypescache[$type] ?? null;
+        foreach (self::get_question_types() as $questiontype) {
+            if ($questiontype->get_type() === $type) {
+                return $questiontype;
+            }
+        }
+        return null;
     }
 
     /**
@@ -80,22 +85,10 @@ class questions {
      * Get a question type instance by its type property, or return default if not found.
      *
      * @param string $type
-     * @param bool $showdebugging show debugging message if not found
      * @return \mod_kahoodle\local\questiontypes\base
      */
-    public static function get_question_type_instance_or_default(
-        string $type,
-        bool $showdebugging = true
-    ): \mod_kahoodle\local\questiontypes\base {
-        $questiontype = self::get_question_type_instance($type);
-        if ($questiontype === null) {
-            $questiontype = self::get_default_question_type();
-            if ($showdebugging) {
-                debugging("Unknown question type '" . s($type) . "' requested, using '" .
-                    s($questiontype->get_type()) . "' as default.");
-            }
-        }
-        return $questiontype;
+    public static function get_question_type_instance_or_default(string $type): \mod_kahoodle\local\questiontypes\base {
+        return self::get_question_type_instance($type) ?? self::get_default_question_type();
     }
 
     /**
@@ -312,6 +305,7 @@ class questions {
         if (!$roundquestion->get_id()) {
             throw new \moodle_exception('questionnotfound', 'mod_kahoodle');
         }
+        $roundquestion->require_question_type();
 
         $questionid = $roundquestion->get_data()->questionid;
         $round = $roundquestion->get_round();
@@ -625,6 +619,7 @@ class questions {
         if (!$round->is_fully_editable()) {
             throw new \moodle_exception('noeditableround', 'mod_kahoodle');
         }
+        $roundquestion->require_question_type();
 
         $data = $roundquestion->get_data();
         $time = time();
@@ -778,6 +773,36 @@ class questions {
                   JOIN {kahoodle_question_versions} qv ON qv.id = rq.questionversionid
                  WHERE qv.questionid = :questionid";
         return $DB->count_records_sql($sql, ['questionid' => $questionid]) > 0;
+    }
+
+    /**
+     * Save the state of each question for a round that starts, such as the order of shuffled answers
+     *
+     * When the questions are shuffled, each question also saves the place where it is played. The sortorder keeps the
+     * order of the questions list, which the questions page shows and the next round copies.
+     *
+     * @param round $round
+     * @param bool $shufflequestions Put the questions in a random order
+     * @return void
+     */
+    public static function save_round_display_state(round $round, bool $shufflequestions): void {
+        global $DB;
+
+        $roundquestions = round_question::get_all_questions_for_round($round);
+        $positions = $roundquestions ? range(1, count($roundquestions)) : [];
+        if ($shufflequestions) {
+            shuffle($positions);
+        }
+        foreach ($roundquestions as $i => $roundquestion) {
+            $state = $roundquestion->get_question_type()->get_round_display_state($roundquestion);
+            if ($shufflequestions) {
+                $state['position'] = $positions[$i];
+            }
+            if ($state) {
+                $DB->set_field('kahoodle_round_questions', 'displaystate', json_encode($state), ['id' => $roundquestion->get_id()]);
+            }
+        }
+        $round->clear_questions_cache();
     }
 
     /**

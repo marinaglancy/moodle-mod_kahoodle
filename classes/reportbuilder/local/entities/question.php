@@ -110,8 +110,14 @@ class question extends base {
                 if ($value === null) {
                     return '';
                 }
+                global $PAGE;
                 $type = questions::get_question_type_instance($value);
-                return $type ? $type->get_display_name() : s($value);
+                if ($type) {
+                    return $type->get_display_name();
+                }
+                /** @var \mod_kahoodle\output\renderer $renderer */
+                $renderer = $PAGE->get_renderer('mod_kahoodle');
+                return s($value) . ' ' . $renderer->badge(get_string('questiontypemissing', 'mod_kahoodle'), 'warning');
             });
 
         return $columns;

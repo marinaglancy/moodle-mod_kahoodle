@@ -307,6 +307,7 @@ Represents a game round with lazy-loaded cached access to related data.
 - `get_name_inplace_editable(): inplace_editable` - Get inplace editable control for round name
 - `update_name(string $name): inplace_editable` - Update round name and return inplace editable
 - `duplicate(): self` - Create a new round by duplicating question configuration from this round
+- `get_skipped_questions_count(): int` - Number of questions the game skips because their type is not available; view.php then shows teachers (facilitate or manage_questions) a warning
 - `get_all_participants(): array` - Get all participants in the round (cached)
 - `get_participants_count(): int` - Get count of participants (uses cache or COUNT query)
 - `get_rankings(): array` - Get rankings for all participants (keyed by participant ID)
@@ -331,6 +332,10 @@ Represents a question in a round, joining data from 3 tables (kahoodle_round_que
 - `get_round(): round` - Get cached round entity
 - `get_data(): stdClass` - Get combined data from all joined tables
 - `get_question_type(): base` - Get the question type instance for this question
+- `get_display_state(): array` - Decoded `displaystate`, empty when the round has not started
+- `get_question_number(): int` - Number of the question as it is played: the `position` saved in `displaystate` when the round shuffled the questions, otherwise `sortorder`; `round::load_all_questions()` sets it again with `set_question_number()`, so that the questions it skips leave no gap
+- `has_question_type(): bool` / `require_question_type(): void` - Whether the type of the question is available on the site; a question of a missing type (for example of tool_kahoodleplus when it is not installed) is skipped in the game, `questions::edit_question()`, `duplicate_question()` and the question form refuse it (`questiontypemissing_error`), and the questions page shows its type with a "Missing" badge and only the delete action. `get_question_type()` gives it the default type, without a debugging message
+- `get_max_points(): int` - Maximum points, from the question or the activity; 0 means the question is not graded, always for a type that is not graded
 
 #### participant Entity (`participant.php`)
 
@@ -381,7 +386,7 @@ Represents the current stage in a round. A stage can be a non-question stage (lo
 - `get_stage_name(): string` - Get the stage constant (STAGE_LOBBY, STAGE_QUESTION, etc.)
 - `get_round_question(): ?round_question` - Get associated round question (null for non-question stages)
 - `get_duration(): int` - Get duration in seconds
-- `get_question_number(): int` - Get question number (1-based), 0 for non-question stages
+- `get_question_number(): int` - Get question number as it is played (1-based, `round_question::get_question_number()`), 0 for non-question stages
 - `is_question_stage(): bool` - Check if this is a question-related stage
 - `matches(string $stagename, int $questionnumber): bool` - Check if stage matches given parameters
 
@@ -508,6 +513,17 @@ Abstract class that all question types must extend:
 **Provided Methods:**
 - `get_type(): string` - Returns the type identifier (class name, e.g., 'multichoice')
 - `sanitize_data(round_question $roundquestion, \stdClass $data): void` - Common sanitization (validates fields, formats, durations, points) then calls `sanitize_question_config_data()`
+- `get_template(string $role, string $stage): string` - Type-specific template `questiontypes/TYPE/ROLE_STAGE` from the type's own plugin, then from mod_kahoodle, otherwise the basic one of mod_kahoodle
+
+**Methods a type may override:**
+- `is_graded(): bool` - Whether answers earn points (true). A type that is not graded has no points fields in the question form, `round_question::get_max_points()` is 0, and `validate_answer()` returns false for a valid answer
+- `show_leaderboard(round_question $roundquestion): bool` - Whether the leaderboard follows the question (when its maximum points are above 0); `round_question::get_stage_duration(STAGE_LEADERS)` is 0 otherwise, which leaves the stage out. Never after the last question
+- `get_result_status(round_question $roundquestion, \stdClass $response): string` - What the participant's results screen shows for an answer: `constants::RESULT_CORRECT`, `RESULT_PARTIAL`, `RESULT_INCORRECT` (by default from `iscorrect`) or `RESULT_RECEIVED` (for questions with no correct answer, such as a scale). The template gets `is<status>` and shows "+points" whenever the answer earned points
+- `get_answer_fraction(round_question $roundquestion, string $response): ?float` - The share of the points an answer earns, from 0 to 1 (null if invalid); by default 1 when `validate_answer()` says it is correct. `responses::record_answer()` gives that share of the speed-based points, and `iscorrect` is 1 only for a share of 1
+- `get_result_text(round_question $roundquestion, string $status): string` - The text for that status ("Correct!", "Partially correct", "Incorrect", "Answer received")
+- `question_form_after_definition(round_question $roundquestion, \MoodleQuickForm $mform): void` - Called from the question form's `after_definition()`, once the whole form is defined, to move the type's elements; multichoice moves "Shuffle answers" to the start of the "Question behavior" section with `move_form_element_after('shuffleanswers', 'behaviorheader', $mform)`, which does nothing when one of the elements does not exist
+- `question_form_set_data(round_question $roundquestion): array` - Values of the type's form elements from the stored question (default: `questionconfig`)
+- `question_form_get_config(\stdClass $data): ?string` - The `questionconfig` from the submitted form (default: the `questionconfig` element), for types whose form has several elements
 
 
 #### Multichoice Type (`multichoice.php`)
@@ -525,7 +541,20 @@ Multiple choice questions with 2-8 answer options.
 
 **Validation:**
 - Requires 2-8 options
-- Exactly one option must be marked as correct
+- Exactly one option must be marked as correct (`check_correct_options()`)
+
+**Several correct answers:** tool_kahoodleplus replaces this type with one that allows several correct answers and
+participants choosing several options. Its questions keep working without it: `parse_answers_options()` reads the
+options as written, while `get_answers_options()`, which the game uses, keeps only the first correct one. The form then
+shows the "one correct answer" error as a warning, and the question can only be saved with one correct answer. A response can list several options, such as
+`"1,3"`; `format_response()` joins their texts with "; " and the results count each of them.
+
+**Shuffled answers:** a question's `shuffleanswers` display option makes the round save a random order in
+`displaystate` when it starts. Each option in the facilitator's template data has `optionnumber` (its place in
+`questionconfig`, which the response stores) and `position` (where it is shown, which sets its colour and letter).
+Without shuffling the two are the same. The participant's data numbers the options by `position` only, so that the page
+does not tell the order in which they were entered, and `normalise_response()` maps the place the participant sends
+back to the option number with the saved order. The all-rounds statistics never shuffle.
 
 ### Report Builder Components
 
@@ -591,12 +620,12 @@ Assumes kahoodle_round_questions, kahoodle_question_versions, and kahoodle_quest
 Question-related columns should come from the question/question_version entities.
 
 **Columns:**
-- `correct`: Answer correctness (Yes/No/No answer) displayed as colored badges
+- `correct`: Result of the answer as a coloured badge: Yes, Partially (not correct but earned points), No, Answered (the question type is not graded, so it has no correct answer) or No answer. `response::get_no_correct_answer_sql()` gives the condition for those question types, which the statistics reports also use to show "-" as the number of correct responses
 - `score`: Points earned for this question
 - `responsetime`: Time taken to answer (in seconds)
 - `response`: Formatted response text (uses question type's `format_response()` method)
 
-**Filters:** `correct` (select with Yes/No/No answer), `score`
+**Filters:** `correct` (select with the same results), `score`
 
 **round Entity (`round.php`)**
 Provides columns and filters for displaying round information.
@@ -604,7 +633,7 @@ Provides columns and filters for displaying round information.
 **Columns:**
 - `name`: Round name (plain text, falls back to "Round N" if empty)
 
-**Filters:** `name`
+**Filters:** `name`: one or several of the completed rounds of the activity (autocomplete on the round ID); the report calls `set_kahoodleid()` before adding the entity, so that the filter can list them
 
 #### System Reports (`reportbuilder/local/systemreports/`)
 
@@ -636,12 +665,22 @@ Provides columns and filters for displaying round information.
 - Used in: `results.php?participantid=X&view=details`
 - Header shows: back link to participants, participant avatar/name, user picture/name, total score
 
+**question_answers Report (`question_answers.php`)**
+- Shows the answer of every participant to one question, best score first: in one round (parameter `roundid`), or in all completed rounds (`roundid` 0), each answer shown with the version of the question it was given to
+- Columns: round name (all rounds only), participant, user (not in anonymous mode), response, correct, score, responsetime
+- Actions: View answers (all answers of the participant)
+- Downloadable
+- Used in: `results.php?view=questionanswers&roundid=X&questionid=Y` and `results.php?view=questionanswers&id=CMID&questionid=Y`, opened with "View answers" in the statistics and all-rounds statistics reports
+- Header shows: back link to the statistics, Previous and Next buttons and a list of the questions in the order of the statistics report, the question text
+
 **statistics Report (`statistics.php`)**
 - Shows question statistics for a completed round
 - Uses LEFT JOIN through participants to responses (ensures non-responders are counted with 0 points)
 - Columns: sortorder, questiontype, questionimages, questiontext, correctresponses, averagescore
 - Total participants count is shown as a subheader above the report (not in table)
 - Statistics columns use aggregation (SUM for correct, AVG for score) instead of subqueries
+- Actions: View answers (question_answers report), playback from the question
+- Above it: "Play all" and "Answers by question" (the question_answers report of the first question)
 - Downloadable
 - Used in: `results.php?view=statistics&roundid=X`
 
@@ -664,6 +703,8 @@ Provides columns and filters for displaying round information.
 - Filters: questiontype, questiontext
 - Statistics columns use aggregation (SUM for participants/correct, AVG for score) instead of subqueries
 - Non-responders are included in averages with 0 points (via LEFT JOIN through participants)
+- Actions: View answers (question_answers report of all rounds), playback from the question
+- Above it: "Play all" and "Answers by question" (the question_answers report of the first question)
 - Downloadable
 - Used in: `results.php?id=X&view=allstatistics`
 
@@ -704,7 +745,9 @@ Rules that are easy to break:
   so the agent starts with them disabled.
 - **`skills/mod_kahoodle_questions.json`** is a skill the AI agent loads when it writes questions. Do not repeat in it what
   the function and parameter descriptions already say.
-- `questionconfig` is described per installed question type by `questiontypes\base::get_config_description()`.
+- `questionconfig` is described per installed question type by `questiontypes\base::get_config_description()`,
+  and `displayoptions` (a JSON object) by `get_display_options_description()`, so a new type adds options without
+  changing the functions.
 
 ### Round-Based Gameplay
 
@@ -834,6 +877,10 @@ Main activity configuration table.
 - `questionresultsduration`: Default results display time (10s)
 - `maxpoints`: Maximum points for fastest correct answer (1000)
 - `minpoints`: Minimum points for slowest correct answer (500)
+- `displayoptions`: JSON with on/off options; `constants::DISPLAY_OPTIONS` lists the keys and their built-in defaults, and `instance::get_display_options()` (or `round::get_display_options()`) reads them. The form and the web services take each option as a separate field, and `instance::create_instance()`/`update_instance()` pack them, keeping stored options that are not given. New activities take the options they are not given from the plugin settings of the same names (`instance::get_default_display_options()`); an activity without stored options (created before the field existed, or restored from an old backup) uses the built-in defaults:
+  - `showanswercount`: Show the facilitator how many participants have answered the open question (0)
+  - `autoadvance`: Move on to the results one second after all participants have answered, unless the facilitator has paused (0)
+  - `shufflequestions`: Play the questions in a random order (0). When the game starts, each question saves the place where it is played as `position` in its `displaystate`; `sortorder` keeps the order of the questions list, which the questions page, the reports and the next prepared round use. `round::load_all_questions()` sorts by the played order, so the stages, the question numbers and the rankings follow it
 
 **Question Format Modes:**
 - **Plain text (0)**: Simple textarea (max 300 chars) + optional single image upload. Provides consistent display across devices.
@@ -856,6 +903,7 @@ Stores all versions of question content. Questions can be edited, creating new v
 - `version`: Version number (increments with each edit)
 - `questiontext`: Question text content (format determined by kahoodle.questionformat)
 - `questionconfig`: JSON for question-specific settings (e.g., answer options for multichoice)
+- `displayoptions`: JSON with the display options of the question type, such as `shuffleanswers` for multichoice. The question type owns their names and values: `get_default_display_options()` gives the options of a new question (multichoice reads its plugin setting `multichoice_shuffleanswers`, which its `add_default_settings()` adds), `get_display_options()` reads the stored ones, and `clean_display_options()` cleans what the form or a web service gives. The form takes each option as a field, the web services as a JSON object, and `base::sanitize_data()` packs them, keeping stored options that are not given and leaving the field out when nothing changes, so no new version is made
 - `islast`: 1 if this is the latest version of the question, 0 otherwise (maintained by questions API)
 - `timecreated`, `timemodified`: Timestamps
 
@@ -890,6 +938,7 @@ Links questions to rounds with per-round overrides and statistics.
 - `questionresultsduration`: Override activity default (NULL = use default)
 - `maxpoints`: Override activity default (NULL = use default)
 - `minpoints`: Override activity default (NULL = use default)
+- `displaystate`: JSON state of the question for this round: the question type's keys from `base::get_round_display_state()`, such as the order of shuffled answers, and `position`, the place where the question is played when the activity shuffles questions. `questions::save_round_display_state()` saves it when the game starts, and it does not change during the round, also when the question is edited. NULL in rounds that have not started (`round::duplicate()` does not copy it, a restore without user data clears it). Not in `FIELDS_ROUND_QUESTION`, because it is not a setting
 - `timecreated`, `timemodified`: Timestamps
 
 **Why per-round settings?** Facilitators can run "practice rounds" with more time or "speed rounds" with less time using the same questions.
@@ -918,8 +967,8 @@ Individual participant responses to questions.
 - `participantid`: FK to kahoodle_participants
 - `roundquestionid`: FK to kahoodle_round_questions
 - `response`: User's answer (JSON or text, flexible for different question types)
-- `iscorrect`: 1 if correct, 0 if incorrect
-- `points`: Points earned (considers answer speed)
+- `iscorrect`: 1 if correct, 0 if incorrect or only partly correct
+- `points`: Points earned (considers answer speed, and the share of the points for a partly correct answer)
 - `responsetime`: Time taken in seconds (decimal precision)
 
 **Unique Index:** `participantid, roundquestionid` - One response per participant per question
@@ -947,7 +996,7 @@ The plugin uses `tool_realtime` for real-time communication between clients and 
 ```
 Facilitator Channel (area='facilitator', itemid=roundid)
 ├── Facilitators subscribe here
-├── Receives: stage changes, participant list updates
+├── Receives: stage changes, participant list updates, answer counts
 └── Sends: advance, get_current
 
 Game Channel (area='game', itemid=roundid)
@@ -967,6 +1016,7 @@ Participant Channel (area='participant', itemid=participantid)
 - Used by teachers to control the game flow
 - Actions: `advance` (go to next stage), `get_current` (get current stage data)
 - Notifications include full stage data with template and template data
+- After each answer, a short `answerprogress` notification (stage signature, answered, total) updates the counter on the question screen without re-rendering it, and moves the game on one second after the last answer. It is sent only when the activity's `showanswercount` or `autoadvance` setting is on
 
 **Game Channel:**
 - Broadcast channel for all participants in a round
@@ -1005,6 +1055,8 @@ The `mod_kahoodle_realtime_event_received()` function in `lib.php` handles all i
 
 Some features (e.g., question preview) are split into a separate premium plugin `tool_kahoodleplus` (`admin/tool/kahoodleplus`). The base `mod_kahoodle` plugin uses Moodle's `component_class_callback()` to conditionally invoke functionality from `tool_kahoodleplus` without creating a hard dependency. If `tool_kahoodleplus` is not installed, the callbacks return `null` and the features are silently unavailable.
 
+`$CFG->disablekahoodleplus = 1` makes `\tool_kahoodleplus\main::is_available()` return false, and everything then behaves as if `tool_kahoodleplus` were not installed: its question types are not loaded, its views and buttons on the results page are not shown, its reports refuse access, and its web service throws. Tests use it, and it lets a site try a question that was written with `tool_kahoodleplus`, such as a multiple choice question with several correct answers, without it.
+
 ### Integration Pattern
 
 Use `component_class_callback()` to call methods on `\tool_kahoodleplus\main`. This function checks if the class exists before calling it — no `class_exists()` check needed.
@@ -1030,11 +1082,16 @@ $this->add_action((new action(...))->add_callback(
 | Location | Hook | Purpose |
 |---|---|---|
 | `questions.php` | `questions_page_hook()` | Load AMD modules for question preview |
+| `local/game/questions.php` | `get_question_types()` | Question types of tool_kahoodleplus by name, which replace those of mod_kahoodle with the same name |
 | `reportbuilder/.../questions.php` | `is_available()` | Show/hide preview action in questions report |
+| `results.php` | `results_page_hook($view, $round, $participantid, $questionid)` | Render the report views of tool_kahoodleplus; `results.php` loads the round from `roundid` or `participantid`, or the all-rounds `statistics` pseudo-round from `id` |
 
 ### tool_kahoodleplus Assets
 
 Features that have been moved to `tool_kahoodleplus`:
+- Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `\tool_kahoodleplus\main::get_question_types()` gives by name (none when it is not available) and `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
+  - `multichoice` — replaces mod_kahoodle's: any number of answers can be correct, and the display option `answermode` says whether participants choose one answer (0, any correct one gives the points), several answers with points only for exactly the correct ones (1), or several answers with partial points (2: the share of the correct answers chosen minus the share of the wrong answers chosen, at least 0). The round saves a mode other than 0 in `displaystate` when it starts; a started round without one plays "one answer". With several answers the participant's template (in kahoodleplus) has toggle buttons and Submit, and the response lists the option numbers, such as `"1,3"`
+  - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded and has no leaderboard after it, the participant's result is "received" ("Thanks for your answer!"), and the results show the average with a marker on the scale and the number of answers for each value
 - `admin/tool/kahoodleplus/amd/src/questions_preview.js` — question preview overlay (imports `mod_kahoodle/player`)
 - `admin/tool/kahoodleplus/tests/behat/question_preview.feature` — behat tests for question preview (including rich text preview)
 
@@ -1212,7 +1269,7 @@ Stages are identified by signature strings used in the behat step and in `data-s
 
 #### Custom Behat Steps (`tests/behat/behat_mod_kahoodle.php`)
 
-Three custom steps are available:
+Custom steps include:
 
 1. **Advance round to a specific stage:**
    ```gherkin
@@ -1231,6 +1288,12 @@ Three custom steps are available:
    When "student1" joins the kahoodle "Test Kahoodle"
    ```
    Calls `participants::join_round()` as the specified user. Triggers the realtime notification so the facilitator overlay updates. Uses real name identity mode by default.
+
+4. **Answer the current question as a participant:**
+   ```gherkin
+   When "student1" answers "2" in the kahoodle "Test Kahoodle"
+   ```
+   Calls `responses::record_answer()` for the user's participant, so the facilitator's answer counter updates. The number is the place of the option on the participant's screen. Not for the fully anonymous mode.
 
 #### Behat Data Generator (`tests/generator/behat_mod_kahoodle_generator.php`)
 

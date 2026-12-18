@@ -205,7 +205,7 @@ class statistics extends round {
         $fields = array_merge(
             ["null AS id", "null AS roundid", "qv.id AS questionversionid"],
             array_map(fn($field) => "rq.$field", constants::FIELDS_ROUND_QUESTION),
-            ["qv.questionid", "qv.version"],
+            ["null AS displaystate", "qv.questionid", "qv.version"],
             array_map(fn($field) => "qv.$field", constants::FIELDS_QUESTION_VERSION),
             ["q.kahoodleid", "q.questiontype"],
             ['k.questionformat']
@@ -224,13 +224,17 @@ class statistics extends round {
         ]);
 
         $questions = [];
-        $sortorder = 1;
+        $this->skippedquestionscount = 0;
         foreach ($records as $record) {
-            $roundquestion = null;
-            $record->sortorder = $sortorder++;
             $roundquestion = round_question::create_from_partial_record($record, $this);
+            if (!$roundquestion->has_question_type()) {
+                $this->skippedquestionscount++;
+                continue;
+            }
+            $record->sortorder = count($questions) + 1;
             $questions[] = $roundquestion;
         }
+        $records->close();
 
         return $questions;
     }

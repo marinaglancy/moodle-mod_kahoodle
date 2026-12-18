@@ -58,4 +58,41 @@ final class all_rounds_participants_test extends \advanced_testcase {
         $content = $report->output();
         $this->assertNotEmpty($content);
     }
+
+    /**
+     * The round filter offers the completed rounds, and shows the participants of the chosen ones
+     */
+    public function test_round_filter(): void {
+        $this->resetAfterTest();
+        $data = $this->create_dataset();
+        $round2id = $this->create_second_round($data);
+        $this->setUser($data['teacher']);
+        $this->setup_page($data['cm']);
+
+        $create = function () use ($data): all_rounds_participants {
+            \core_reportbuilder\manager::reset_caches();
+            return \core_reportbuilder\system_report_factory::create(
+                all_rounds_participants::class,
+                \context_module::instance($data['cm']->id),
+                'mod_kahoodle',
+                '',
+                0,
+                ['kahoodleid' => $data['kahoodle']->id]
+            );
+        };
+
+        // The second round has no name, so it is named by its place.
+        $report = $create();
+        $options = $report->get_filter('round:name')->get_options();
+        $this->assertSame([$data['round']->get_id(), $round2id], array_keys($options));
+        $this->assertSame(get_string('roundname', 'mod_kahoodle', 2), $options[$round2id]);
+
+        \core_reportbuilder\local\helpers\user_filter_manager::set(
+            $report->get_report_persistent()->get('id'),
+            ['round:name_values' => [$round2id]]
+        );
+        $content = $create()->output();
+        $this->assertStringContainsString('Sam R2', $content);
+        $this->assertStringNotContainsString('Alex', $content);
+    }
 }

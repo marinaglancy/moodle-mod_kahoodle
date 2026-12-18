@@ -21,12 +21,14 @@
 
     Context variables required for this template (from typedata):
     * options - Array of answer options, each containing:
-        * optionnumber - The option number (1-8)
+        * optionnumber - The option number (1-8), sent as the answer
+        * position - Where the option is shown (1-8), which sets its colour
         * letter - The letter label (A, B, C, etc.)
         * text - The option text
         * iscorrect - Boolean indicating if this is the correct answer
     * bars - Array of bar chart data, each containing:
-        * optionnumber - The option number (1-8)
+        * optionnumber - The option number (1-8), sent as the answer
+        * position - Where the option is shown (1-8), which sets its colour
         * letter - The letter label (A, B, C, etc.)
         * count - Number of responses for this option
         * heightpercent - Bar height as percentage (0-100)
@@ -44,10 +46,10 @@
         "typeismultichoice": true,
         "typedata": {
             "options": [
-                {"optionnumber": 1, "letter": "A", "text": "5 days", "iscorrect": false, "count": 3, "heightpercent": 19},
-                {"optionnumber": 2, "letter": "B", "text": "50 days", "iscorrect": false, "count": 8, "heightpercent": 50},
-                {"optionnumber": 3, "letter": "C", "text": "200 days", "iscorrect": false, "count": 5, "heightpercent": 31},
-                {"optionnumber": 4, "letter": "D", "text": "You cannot walk around the world, there is an ocean", "iscorrect": true, "count": 16, "heightpercent": 100}
+                {"optionnumber": 1, "position": 1, "letter": "A", "text": "5 days", "iscorrect": false, "count": 3, "heightpercent": 19},
+                {"optionnumber": 2, "position": 2, "letter": "B", "text": "50 days", "iscorrect": false, "count": 8, "heightpercent": 50},
+                {"optionnumber": 3, "position": 3, "letter": "C", "text": "200 days", "iscorrect": false, "count": 5, "heightpercent": 31},
+                {"optionnumber": 4, "position": 4, "letter": "D", "text": "You cannot walk around the world, there is an ocean", "iscorrect": true, "count": 16, "heightpercent": 100}
             ]
         },
         "cancontrol": true
@@ -62,7 +64,7 @@
         {{#options}}
         <div class="mod_kahoodle-chart-bar-wrapper{{#iscorrect}} mod_kahoodle-bar-correct{{/iscorrect}}{{#isshort}} mod_kahoodle-bar-short{{/isshort}}">
             <div class="mod_kahoodle-chart-bar-container">
-                <div class="mod_kahoodle-chart-bar mod_kahoodle-bar-option{{optionnumber}}" style="height: {{heightpercent}}%;">
+                <div class="mod_kahoodle-chart-bar mod_kahoodle-bar-option{{position}}" style="height: {{heightpercent}}%;">
                     <span class="mod_kahoodle-bar-count-above">{{{count}}}</span>
                     <span class="mod_kahoodle-bar-count">{{{count}}}</span>
                     {{#iscorrect}}
@@ -70,7 +72,7 @@
                     {{/iscorrect}}
                 </div>
             </div>
-            <div class="mod_kahoodle-bar-label mod_kahoodle-bar-label-option{{optionnumber}}">{{{letter}}}</div>
+            <div class="mod_kahoodle-bar-label mod_kahoodle-bar-label-option{{position}}">{{{letter}}}</div>
         </div>
         {{/options}}
     </div>
@@ -80,7 +82,7 @@
 <div class="mod_kahoodle-options{{#manyoptions}} mod_kahoodle-options-many{{/manyoptions}}">
     <div class="mod_kahoodle-options-grid{{#manyoptions}} mod_kahoodle-options-grid-compact{{/manyoptions}}">
         {{#options}}
-        <div class="mod_kahoodle-option mod_kahoodle-option{{optionnumber}}{{#iscorrect}} mod_kahoodle-option-correct{{/iscorrect}}" data-option="{{optionnumber}}">
+        <div class="mod_kahoodle-option mod_kahoodle-option{{position}}{{#iscorrect}} mod_kahoodle-option-correct{{/iscorrect}}" data-option="{{optionnumber}}">
             <div class="mod_kahoodle-option-icon">
                 <span class="mod_kahoodle-icon-letter">{{{letter}}}</span>
             </div>

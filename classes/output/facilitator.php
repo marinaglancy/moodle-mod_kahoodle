@@ -20,6 +20,7 @@ use mod_kahoodle\constants;
 use mod_kahoodle\local\entities\rank;
 use mod_kahoodle\local\entities\round;
 use mod_kahoodle\local\entities\round_stage;
+use mod_kahoodle\local\game\responses;
 
 /**
  * Output class for the facilitator view managing kahoodle round
@@ -70,6 +71,15 @@ class facilitator implements \renderable, \templatable {
             case constants::STAGE_QUESTION:
             case constants::STAGE_QUESTION_RESULTS:
                 $data['templatedata'] += self::get_question_stage_data($this->stage, $this->output);
+                $options = $this->round->get_display_options();
+                if (
+                    $this->stage->get_stage_name() === constants::STAGE_QUESTION
+                    && ($options['showanswercount'] || $options['autoadvance'])
+                ) {
+                    $data['autoadvance'] = (bool)$options['autoadvance'];
+                    $data['templatedata']['showanswercount'] = (bool)$options['showanswercount'];
+                    $data['templatedata']['answerprogress'] = responses::get_answer_progress($this->stage->get_round_question());
+                }
                 break;
 
             case constants::STAGE_LEADERS:

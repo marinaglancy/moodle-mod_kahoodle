@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Web service clients can set and read whether the course page shows the activity description.
+- An activity setting shows the facilitator how many participants have answered the open question, for example "18/22 answered" #8
+- An activity setting moves the game on to the results as soon as everyone has answered #8
+- An activity setting shuffles the questions in each round, and a question setting shuffles its answers #2
+- The plugin settings set the defaults of these settings for new activities and questions.
+
+### Changed
+- The web service functions carry the AI agent's new function tags, which placement function rules filter on.
+
 ## [4.5.3] - 2026-11-16
 
 ### Changed

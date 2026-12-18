@@ -45,12 +45,19 @@ const SELECTORS = {
     LOBBY_PARTICIPANTS_LIST: '.mod_kahoodle-participants-list',
     LOBBY_COUNT_NUMBER: '.mod_kahoodle-count-number',
     LOBBY_MAIN: '.mod_kahoodle-lobby-main',
+    // Number of participants who have answered the current question.
+    ANSWER_PROGRESS: '.mod_kahoodle-answer-progress',
 };
+
+// Milliseconds to wait after the last answer before moving on, when the activity is set to do so.
+const AUTO_ADVANCE_DELAY = 1000;
 
 // Current game state.
 let gameState = {
     roundId: null,
     currentStageData: null,
+    // The stage for which moving on after the last answer is already scheduled.
+    autoAdvanceStage: null,
 };
 
 // Player state (from player.js).
@@ -156,7 +163,53 @@ const handleRealtimeEvent = (eventData) => {
     // Show the new stage.
     if (payload.stagesignature) {
         showStage(payload);
+    } else if (payload.answerprogress) {
+        updateAnswerProgress(payload.answerprogress);
     }
+};
+
+/**
+ * Update the number of participants who have answered the current question
+ *
+ * @param {Object} progress
+ * @param {String} progress.stagesignature The stage the numbers belong to
+ * @param {Number} progress.answered How many participants have answered
+ * @param {Number} progress.total How many participants are in the round
+ */
+const updateAnswerProgress = async({stagesignature, answered, total}) => {
+    const stageData = gameState.currentStageData;
+    const current = stageData?.templatedata?.answerprogress;
+    // Messages may arrive out of order, the count of answers never goes down.
+    if (!current || stageData.stagesignature !== stagesignature || answered < current.answered) {
+        return;
+    }
+    current.answered = answered;
+    current.total = total;
+    checkAutoAdvance();
+
+    const element = document.querySelector(SELECTORS.ANSWER_PROGRESS);
+    if (element) {
+        element.textContent = await getString('answerprogress', 'mod_kahoodle', {answered, total});
+    }
+};
+
+/**
+ * Move on to the next stage shortly after all participants have answered, if the activity is set to do so
+ */
+const checkAutoAdvance = () => {
+    const stageData = gameState.currentStageData;
+    const progress = stageData?.templatedata?.answerprogress;
+    if (!stageData?.autoadvance || !progress?.total || progress.answered < progress.total
+            || gameState.autoAdvanceStage === stageData.stagesignature) {
+        return;
+    }
+    gameState.autoAdvanceStage = stageData.stagesignature;
+    setTimeout(() => {
+        if (gameState.currentStageData?.stagesignature === stageData.stagesignature
+                && playerState && !Player.isPaused(playerState)) {
+            advanceToNextStage();
+        }
+    }, AUTO_ADVANCE_DELAY);
 };
 
 /**
@@ -377,6 +430,8 @@ const showStage = async(stageData) => {
             const {html, js} = await Templates.renderForPromise(stageData.template, templatedata);
             Templates.replaceNodeContents(container, html, js);
         }
+        // Everyone may have answered already, for example before a reload.
+        checkAutoAdvance();
     } catch (error) {
         Notification.exception(error);
     }

@@ -255,6 +255,99 @@ final class responses_test extends \advanced_testcase {
     }
 
     /**
+     * Test that an answer to shuffled options is stored as the option shown at the place the participant chose
+     */
+    public function test_record_answer_shuffled(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        [$round, $participant, $sig] = $this->setup_round_at_question_stage();
+        // The round shows the third option first, then the first and the second; the second is correct.
+        $rqid = $round->get_current_stage()->get_round_question()->get_id();
+        $DB->set_field('kahoodle_round_questions', 'displaystate', json_encode(['order' => [2, 0, 1]]), ['id' => $rqid]);
+        $round = round::create_from_id($round->get_id());
+        $participant = $round->get_participant_by_id($participant->get_id());
+
+        responses::record_answer($participant, '3', $sig);
+        $response = $DB->get_record('kahoodle_responses', ['participantid' => $participant->get_id()], '*', MUST_EXIST);
+        $this->assertEquals('2', $response->response);
+        $this->assertEquals(1, $response->iscorrect);
+    }
+
+    /**
+     * Test that each recorded answer tells the facilitators how many participants have answered.
+     */
+    public function test_record_answer_notifies_facilitators(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('enabled', 'phppoll', 'tool_realtime');
+        set_config('showanswercount', 1, 'mod_kahoodle');
+
+        [$round, $participant, $sig] = $this->setup_round_at_question_stage();
+
+        // Add a second participant.
+        $user2 = $this->getDataGenerator()->create_user();
+        $participant2id = $this->get_generator()->create_participant(['roundid' => $round->get_id(), 'userid' => $user2->id]);
+        $round->clear_participant_cache();
+        $participant2 = $round->get_participant_by_id($participant2id);
+
+        $getmessages = fn() => array_map(
+            fn($record) => json_decode($record->payload, true),
+            array_values($DB->get_records('realtimeplugin_phppoll', [
+                'component' => 'mod_kahoodle',
+                'area' => 'facilitator',
+                'itemid' => $round->get_id(),
+            ], 'id'))
+        );
+        $DB->delete_records('realtimeplugin_phppoll');
+
+        responses::record_answer($participant, '2', $sig);
+        $this->assertEquals(
+            [['answerprogress' => ['stagesignature' => $sig, 'answered' => 1, 'total' => 2]]],
+            $getmessages()
+        );
+
+        // A repeated answer is ignored and sends nothing.
+        responses::record_answer($participant, '1', $sig);
+        $this->assertCount(1, $getmessages());
+
+        responses::record_answer($participant2, '1', $sig);
+        $this->assertEquals(
+            ['answerprogress' => ['stagesignature' => $sig, 'answered' => 2, 'total' => 2]],
+            $getmessages()[1]
+        );
+    }
+
+    /**
+     * Test that facilitators get no answer count when the activity neither shows it nor moves on with it
+     */
+    public function test_record_answer_answer_settings(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('enabled', 'phppoll', 'tool_realtime');
+
+        [$round, $participant, $sig] = $this->setup_round_at_question_stage();
+        $options = json_encode(['showanswercount' => 0, 'autoadvance' => 0]);
+        $DB->set_field('kahoodle', 'displayoptions', $options, ['id' => $round->get_kahoodleid()]);
+        $round = round::create_from_id($round->get_id());
+        $participant = $round->get_participant_by_id($participant->get_id());
+        $DB->delete_records('realtimeplugin_phppoll');
+
+        responses::record_answer($participant, '2', $sig);
+        $this->assertEquals(1, $DB->count_records('kahoodle_responses'));
+        $this->assertEquals(0, $DB->count_records('realtimeplugin_phppoll', ['area' => 'facilitator']));
+
+        // Moving on when everyone has answered needs the count, even when it is not shown.
+        $options = json_encode(['showanswercount' => 0, 'autoadvance' => 1]);
+        $DB->set_field('kahoodle', 'displayoptions', $options, ['id' => $round->get_kahoodleid()]);
+        $round = round::create_from_id($round->get_id());
+        $user2 = $this->getDataGenerator()->create_user();
+        $participant2id = $this->get_generator()->create_participant(['roundid' => $round->get_id(), 'userid' => $user2->id]);
+        responses::record_answer($round->get_participant_by_id($participant2id), '1', $sig);
+        $this->assertEquals(1, $DB->count_records('realtimeplugin_phppoll', ['area' => 'facilitator']));
+    }
+
+    /**
      * Test recording an invalid option number is silently ignored.
      */
     public function test_record_answer_invalid_option(): void {

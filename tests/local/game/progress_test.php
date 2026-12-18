@@ -69,6 +69,54 @@ final class progress_test extends \advanced_testcase {
     }
 
     /**
+     * Test that start_game plays the questions in a random order when the activity shuffles questions
+     */
+    public function test_start_game_shuffles_questions(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $kahoodle = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shufflequestions' => 1]);
+        /** @var \mod_kahoodle_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_kahoodle');
+        $expected = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $generator->create_question(['kahoodleid' => $kahoodle->id, 'questiontext' => "Question $i"]);
+            $expected[] = "Question $i";
+        }
+
+        $round = questions::get_last_round($kahoodle->id);
+        progress::start_game($round);
+        $sql = "SELECT qv.questiontext
+                  FROM {kahoodle_round_questions} rq
+                  JOIN {kahoodle_question_versions} qv ON qv.id = rq.questionversionid
+                 WHERE rq.roundid = ?
+              ORDER BY rq.sortorder";
+
+        // The questions list keeps its order.
+        $this->assertEquals($expected, $DB->get_fieldset_sql($sql, [$round->get_id()]));
+
+        // The game plays the questions in the order saved for the round, and numbers them in that order.
+        $played = [];
+        foreach ($round->get_all_stages() as $stage) {
+            if ($stage->get_stage_name() === constants::STAGE_QUESTION) {
+                $played[] = $stage->get_round_question()->get_data()->questiontext;
+                $this->assertEquals(count($played), $stage->get_question_number());
+            }
+        }
+        // The chance that ten questions keep their order is less than one in three million.
+        $this->assertNotEquals($expected, $played);
+        $this->assertEqualsCanonicalizing($expected, $played);
+
+        // The next round starts from the order of the questions list.
+        $next = $round->duplicate();
+        $this->assertEquals($expected, $DB->get_fieldset_sql($sql, [$next->get_id()]));
+        $this->assertEquals(0, $DB->count_records_select('kahoodle_round_questions', 'roundid = ? AND displaystate IS NOT NULL', [
+            $next->get_id(),
+        ]));
+    }
+
+    /**
      * Test that start_game is a no-op if the round is already in lobby (race condition guard)
      */
     public function test_start_game_already_started(): void {

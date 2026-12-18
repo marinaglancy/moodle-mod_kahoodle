@@ -194,6 +194,10 @@ class restore_kahoodle_activity_structure_step extends restore_activity_structur
             // Backups without user data made by older versions of the plugin could miss the question version.
             return;
         }
+        if (!$this->get_setting_value('userinfo')) {
+            // The round goes back to preparation, and the question type saves its state again when it starts.
+            $data->displaystate = null;
+        }
 
         $newitemid = $DB->insert_record('kahoodle_round_questions', $data);
         $this->set_mapping('kahoodle_round_question', $oldid, $newitemid);

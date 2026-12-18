@@ -48,6 +48,13 @@ class update_question extends external_api {
                 null
             ),
             'questionconfig' => new external_value(PARAM_RAW, helper::questionconfig_description(), VALUE_DEFAULT, null),
+            'displayoptions' => new external_value(
+                PARAM_RAW,
+                helper::displayoptions_description('Only the options given change. They apply from the next round ' .
+                    'that starts.'),
+                VALUE_DEFAULT,
+                null
+            ),
             'imagedraftitemid' => new external_value(
                 PARAM_INT,
                 'Draft file area id with the images that replace the current ones.',
@@ -73,6 +80,7 @@ class update_question extends external_api {
      * @param int $questionid
      * @param string|null $questiontext
      * @param string|null $questionconfig
+     * @param string|null $displayoptions
      * @param int|null $imagedraftitemid
      * @param int|null $questionpreviewduration
      * @param int|null $questionduration
@@ -86,6 +94,7 @@ class update_question extends external_api {
         int $questionid,
         ?string $questiontext = null,
         ?string $questionconfig = null,
+        ?string $displayoptions = null,
         ?int $imagedraftitemid = null,
         ?int $questionpreviewduration = null,
         ?int $questionduration = null,
@@ -98,6 +107,7 @@ class update_question extends external_api {
             'questionid' => $questionid,
             'questiontext' => $questiontext,
             'questionconfig' => $questionconfig,
+            'displayoptions' => $displayoptions,
             'imagedraftitemid' => $imagedraftitemid,
             'questionpreviewduration' => $questionpreviewduration,
             'questionduration' => $questionduration,

@@ -60,6 +60,11 @@ class create_questions extends external_api {
                         helper::questionconfig_description(),
                         VALUE_OPTIONAL
                     ),
+                    'displayoptions' => new external_value(
+                        PARAM_RAW,
+                        helper::displayoptions_description('Options that are not given take the site defaults.'),
+                        VALUE_OPTIONAL
+                    ),
                     'imagedraftitemid' => new external_value(
                         PARAM_INT,
                         'Draft file area id with images: in plain text format one image shown under the text, ' .

@@ -18,6 +18,7 @@ namespace mod_kahoodle\local\game;
 
 use mod_kahoodle\constants;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(instance::class)]
 #[\PHPUnit\Framework\Attributes\CoversFunction('kahoodle_add_instance')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('kahoodle_delete_instance')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('kahoodle_update_instance')]
@@ -30,6 +31,7 @@ use mod_kahoodle\constants;
  * @category   test
  * @copyright  Marina Glancy
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \mod_kahoodle\local\game\instance
  * @covers     ::kahoodle_add_instance
  * @covers     ::kahoodle_delete_instance
  * @covers     ::kahoodle_update_instance
@@ -153,6 +155,34 @@ final class instance_test extends \advanced_testcase {
         $this->assertEquals(1, $record->allowrepeat);
         $this->assertEquals(180, $record->lobbyduration);
         $this->assertEquals(1500, $record->maxpoints);
+    }
+
+    /**
+     * New activities take their display options from the plugin settings, existing ones keep theirs
+     */
+    public function test_default_display_options(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $old = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id]);
+        $DB->set_field('kahoodle', 'displayoptions', null, ['id' => $old->id]);
+
+        set_config('showanswercount', 1, 'mod_kahoodle');
+        set_config('shufflequestions', 1, 'mod_kahoodle');
+        $expected = ['showanswercount' => 1, 'shufflequestions' => 1] + constants::DISPLAY_OPTIONS;
+        $this->assertEquals($expected, instance::get_default_display_options());
+
+        // A new activity takes the site defaults, except for the options it is given.
+        $new = $this->getDataGenerator()->create_module('kahoodle', ['course' => $course->id, 'shufflequestions' => 0]);
+        $record = $DB->get_record('kahoodle', ['id' => $new->id]);
+        $this->assertEquals(['shufflequestions' => 0] + $expected, instance::get_display_options($record));
+
+        // An activity without stored options keeps the built-in defaults, also when it is updated.
+        $record = $DB->get_record('kahoodle', ['id' => $old->id]);
+        $this->assertEquals(constants::DISPLAY_OPTIONS, instance::get_display_options($record));
+        instance::update_instance((object)['id' => $old->id, 'autoadvance' => 1]);
+        $record = $DB->get_record('kahoodle', ['id' => $old->id]);
+        $this->assertEquals(['autoadvance' => 1] + constants::DISPLAY_OPTIONS, instance::get_display_options($record));
     }
 
     /**

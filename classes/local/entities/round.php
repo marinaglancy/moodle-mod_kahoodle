@@ -18,6 +18,7 @@ namespace mod_kahoodle\local\entities;
 
 use cm_info;
 use mod_kahoodle\constants;
+use mod_kahoodle\local\game\instance;
 use stdClass;
 
 /**
@@ -96,6 +97,15 @@ class round {
      */
     public function get_kahoodleid(): int {
         return $this->data->kahoodleid;
+    }
+
+    /**
+     * Get the display options of the activity
+     *
+     * @return int[] Values keyed as in constants::DISPLAY_OPTIONS
+     */
+    public function get_display_options(): array {
+        return instance::get_display_options($this->get_kahoodle());
     }
 
     /**
@@ -319,6 +329,8 @@ class round {
 
     /** @var int|null Cached questions count */
     protected ?int $questionscount = null;
+    /** @var int|null Cached number of questions skipped because their type is not available */
+    protected ?int $skippedquestionscount = null;
 
     /**
      * Get the number of questions in this round
@@ -334,12 +346,33 @@ class round {
     }
 
     /**
-     * Load all questions for this round (will be later cached as part of get_all_stages())
+     * Get the number of questions that the round skips because their type is not available on the site
+     *
+     * @return int
+     */
+    public function get_skipped_questions_count(): int {
+        if ($this->skippedquestionscount === null) {
+            $this->load_all_questions();
+        }
+        return $this->skippedquestionscount;
+    }
+
+    /**
+     * Load all questions for this round in the order they are played (will be later cached as part of get_all_stages())
+     *
+     * Questions of a type that is not available on the site are skipped, and the others are numbered without gaps.
      *
      * @return round_question[]
      */
     protected function load_all_questions(): array {
-        return round_question::get_all_questions_for_round($this);
+        $allquestions = round_question::get_all_questions_for_round($this);
+        $questions = array_filter($allquestions, fn($question) => $question->has_question_type());
+        $this->skippedquestionscount = count($allquestions) - count($questions);
+        usort($questions, fn($a, $b) => $a->get_question_number() <=> $b->get_question_number());
+        foreach ($questions as $i => $question) {
+            $question->set_question_number($i + 1);
+        }
+        return $questions;
     }
 
     /** @var round_stage[]|null Cached stages */
@@ -681,6 +714,7 @@ class round {
      */
     public function clear_questions_cache(): void {
         $this->questionscount = null;
+        $this->skippedquestionscount = null;
         $this->stagescache = null;
         $this->questionrankings = [];
     }
@@ -824,7 +858,7 @@ class round {
     }
 
     /**
-     * Get sortorder of the last question for which the STAGE_QUESTION is finished
+     * Get the number of the last question for which the STAGE_QUESTION is finished
      *
      * @return int
      */
@@ -950,17 +984,23 @@ class round {
             return $this->questionrankings[$questionnumber];
         }
 
-        $scores = $DB->get_records_sql_menu('
-            SELECT p.id, SUM(r.points) AS totalscore
-            FROM {kahoodle_participants} p
-            JOIN {kahoodle_responses} r ON r.participantid = p.id
-            JOIN {kahoodle_round_questions} rq ON rq.id = r.roundquestionid
-            WHERE p.roundid = :roundid AND rq.sortorder <= :questionnumber
-            GROUP BY p.id
-        ', [
-            'roundid' => $this->get_id(),
-            'questionnumber' => $questionnumber,
-        ]);
+        $roundquestionids = [];
+        foreach ($this->get_all_stages() as $stage) {
+            if ($stage->get_stage_name() === constants::STAGE_QUESTION && $stage->get_question_number() <= $questionnumber) {
+                $roundquestionids[] = $stage->get_round_question()->get_id();
+            }
+        }
+        $scores = [];
+        if ($roundquestionids) {
+            [$insql, $params] = $DB->get_in_or_equal($roundquestionids, SQL_PARAMS_NAMED);
+            $scores = $DB->get_records_sql_menu("
+                SELECT p.id, SUM(r.points) AS totalscore
+                FROM {kahoodle_participants} p
+                JOIN {kahoodle_responses} r ON r.participantid = p.id
+                WHERE p.roundid = :roundid AND r.roundquestionid $insql
+                GROUP BY p.id
+            ", ['roundid' => $this->get_id()] + $params);
+        }
 
         $this->questionrankings[$questionnumber] = $this->get_rankings_int($scores);
         return $this->questionrankings[$questionnumber];

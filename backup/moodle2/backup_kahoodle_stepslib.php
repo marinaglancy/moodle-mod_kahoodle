@@ -47,6 +47,7 @@ class backup_kahoodle_activity_structure_step extends backup_activity_structure_
                 'questionresultsduration',
                 'maxpoints',
                 'minpoints',
+                'displayoptions',
                 'timemodified',
             ]
         );
@@ -98,6 +99,7 @@ class backup_kahoodle_activity_structure_step extends backup_activity_structure_
             ],
             \mod_kahoodle\constants::FIELDS_ROUND_QUESTION,
             [
+                'displaystate',
                 'timecreated',
                 'timemodified',
             ]
