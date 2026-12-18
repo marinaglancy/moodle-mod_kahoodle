@@ -34,6 +34,8 @@ class round_question {
     protected ?round $round = null;
     /** @var \mod_kahoodle\local\questiontypes\base|null The question type instance */
     protected ?\mod_kahoodle\local\questiontypes\base $type = null;
+    /** @var int|null Number of the question as it is played, when the round has set it */
+    protected ?int $questionnumber = null;
 
     /**
      * Protected constructor
@@ -192,7 +194,32 @@ class round_question {
     }
 
     /**
+     * Whether the type of this question is available on the site
+     *
+     * A question of a type that is not available, for example of tool_kahoodleplus when it is not installed,
+     * is skipped in the game and can only be deleted.
+     *
+     * @return bool
+     */
+    public function has_question_type(): bool {
+        return \mod_kahoodle\local\game\questions::get_question_type_instance("" . $this->data->questiontype) !== null;
+    }
+
+    /**
+     * Throw an exception if the type of this question is not available on the site
+     *
+     * @throws \moodle_exception
+     */
+    public function require_question_type(): void {
+        if (!$this->has_question_type()) {
+            throw new \moodle_exception('questiontypemissing_error', 'mod_kahoodle', '', s($this->data->questiontype));
+        }
+    }
+
+    /**
      * Get the question type instance for this question
+     *
+     * A question of a type that is not available gets the default type.
      *
      * @return \mod_kahoodle\local\questiontypes\base
      */
@@ -244,11 +271,21 @@ class round_question {
      * Number of the question in the round as it is played, starting from 1
      *
      * It is the place in the questions list, unless the round put the questions in a random order when it started.
+     * The round numbers the questions again when it skips questions of a type that is not available.
      *
      * @return int
      */
     public function get_question_number(): int {
-        return (int)($this->get_display_state()['position'] ?? $this->data->sortorder);
+        return $this->questionnumber ?? (int)($this->get_display_state()['position'] ?? $this->data->sortorder);
+    }
+
+    /**
+     * Set the number of the question as it is played
+     *
+     * @param int $questionnumber
+     */
+    public function set_question_number(int $questionnumber): void {
+        $this->questionnumber = $questionnumber;
     }
 
     /**

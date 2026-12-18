@@ -329,6 +329,8 @@ class round {
 
     /** @var int|null Cached questions count */
     protected ?int $questionscount = null;
+    /** @var int|null Cached number of questions skipped because their type is not available */
+    protected ?int $skippedquestionscount = null;
 
     /**
      * Get the number of questions in this round
@@ -344,13 +346,32 @@ class round {
     }
 
     /**
+     * Get the number of questions that the round skips because their type is not available on the site
+     *
+     * @return int
+     */
+    public function get_skipped_questions_count(): int {
+        if ($this->skippedquestionscount === null) {
+            $this->load_all_questions();
+        }
+        return $this->skippedquestionscount;
+    }
+
+    /**
      * Load all questions for this round in the order they are played (will be later cached as part of get_all_stages())
+     *
+     * Questions of a type that is not available on the site are skipped, and the others are numbered without gaps.
      *
      * @return round_question[]
      */
     protected function load_all_questions(): array {
-        $questions = round_question::get_all_questions_for_round($this);
+        $allquestions = round_question::get_all_questions_for_round($this);
+        $questions = array_filter($allquestions, fn($question) => $question->has_question_type());
+        $this->skippedquestionscount = count($allquestions) - count($questions);
         usort($questions, fn($a, $b) => $a->get_question_number() <=> $b->get_question_number());
+        foreach ($questions as $i => $question) {
+            $question->set_question_number($i + 1);
+        }
         return $questions;
     }
 
@@ -693,6 +714,7 @@ class round {
      */
     public function clear_questions_cache(): void {
         $this->questionscount = null;
+        $this->skippedquestionscount = null;
         $this->stagescache = null;
         $this->questionrankings = [];
     }

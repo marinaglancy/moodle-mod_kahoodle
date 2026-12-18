@@ -307,6 +307,7 @@ Represents a game round with lazy-loaded cached access to related data.
 - `get_name_inplace_editable(): inplace_editable` - Get inplace editable control for round name
 - `update_name(string $name): inplace_editable` - Update round name and return inplace editable
 - `duplicate(): self` - Create a new round by duplicating question configuration from this round
+- `get_skipped_questions_count(): int` - Number of questions the game skips because their type is not available; view.php then shows teachers (facilitate or manage_questions) a warning
 - `get_all_participants(): array` - Get all participants in the round (cached)
 - `get_participants_count(): int` - Get count of participants (uses cache or COUNT query)
 - `get_rankings(): array` - Get rankings for all participants (keyed by participant ID)
@@ -332,7 +333,8 @@ Represents a question in a round, joining data from 3 tables (kahoodle_round_que
 - `get_data(): stdClass` - Get combined data from all joined tables
 - `get_question_type(): base` - Get the question type instance for this question
 - `get_display_state(): array` - Decoded `displaystate`, empty when the round has not started
-- `get_question_number(): int` - Number of the question as it is played: the `position` saved in `displaystate` when the round shuffled the questions, otherwise `sortorder`
+- `get_question_number(): int` - Number of the question as it is played: the `position` saved in `displaystate` when the round shuffled the questions, otherwise `sortorder`; `round::load_all_questions()` sets it again with `set_question_number()`, so that the questions it skips leave no gap
+- `has_question_type(): bool` / `require_question_type(): void` - Whether the type of the question is available on the site; a question of a missing type (for example of tool_kahoodleplus when it is not installed) is skipped in the game, `questions::edit_question()`, `duplicate_question()` and the question form refuse it (`questiontypemissing_error`), and the questions page shows its type with a "Missing" badge and only the delete action. `get_question_type()` gives it the default type, without a debugging message
 - `get_max_points(): int` - Maximum points, from the question or the activity; 0 means the question is not graded, always for a type that is not graded
 
 #### participant Entity (`participant.php`)

@@ -309,6 +309,8 @@ class question extends dynamic_form {
             if (!$roundquestion->get_round()->is_fully_editable()) {
                 throw new \moodle_exception('noeditableround', 'mod_kahoodle');
             }
+        } else {
+            $roundquestion->require_question_type();
         }
     }
 

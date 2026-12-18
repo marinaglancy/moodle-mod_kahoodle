@@ -85,22 +85,10 @@ class questions {
      * Get a question type instance by its type property, or return default if not found.
      *
      * @param string $type
-     * @param bool $showdebugging show debugging message if not found
      * @return \mod_kahoodle\local\questiontypes\base
      */
-    public static function get_question_type_instance_or_default(
-        string $type,
-        bool $showdebugging = true
-    ): \mod_kahoodle\local\questiontypes\base {
-        $questiontype = self::get_question_type_instance($type);
-        if ($questiontype === null) {
-            $questiontype = self::get_default_question_type();
-            if ($showdebugging) {
-                debugging("Unknown question type '" . s($type) . "' requested, using '" .
-                    s($questiontype->get_type()) . "' as default.");
-            }
-        }
-        return $questiontype;
+    public static function get_question_type_instance_or_default(string $type): \mod_kahoodle\local\questiontypes\base {
+        return self::get_question_type_instance($type) ?? self::get_default_question_type();
     }
 
     /**
@@ -317,6 +305,7 @@ class questions {
         if (!$roundquestion->get_id()) {
             throw new \moodle_exception('questionnotfound', 'mod_kahoodle');
         }
+        $roundquestion->require_question_type();
 
         $questionid = $roundquestion->get_data()->questionid;
         $round = $roundquestion->get_round();
@@ -630,6 +619,7 @@ class questions {
         if (!$round->is_fully_editable()) {
             throw new \moodle_exception('noeditableround', 'mod_kahoodle');
         }
+        $roundquestion->require_question_type();
 
         $data = $roundquestion->get_data();
         $time = time();

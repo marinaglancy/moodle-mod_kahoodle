@@ -224,13 +224,17 @@ class statistics extends round {
         ]);
 
         $questions = [];
-        $sortorder = 1;
+        $this->skippedquestionscount = 0;
         foreach ($records as $record) {
-            $roundquestion = null;
-            $record->sortorder = $sortorder++;
             $roundquestion = round_question::create_from_partial_record($record, $this);
+            if (!$roundquestion->has_question_type()) {
+                $this->skippedquestionscount++;
+                continue;
+            }
+            $record->sortorder = count($questions) + 1;
             $questions[] = $roundquestion;
         }
+        $records->close();
 
         return $questions;
     }
