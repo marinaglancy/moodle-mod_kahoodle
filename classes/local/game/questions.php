@@ -31,8 +31,8 @@ use mod_kahoodle\local\entities\round_question;
  */
 class questions {
     /**
-     * Static cache for question type instances
-     * @var null|array
+     * Static cache for the question types of mod_kahoodle, by name
+     * @var array|null
      */
     protected static ?array $questiontypescache = null;
 
@@ -47,18 +47,13 @@ class questions {
                 new \mod_kahoodle\local\questiontypes\multichoice(),
                 // Future question types can be added here.
             ];
-            $extra = \core_component::get_component_classes_in_namespace('tool_kahoodleplus', 'local\\questiontypes');
-            foreach (array_keys($extra) as $classname) {
-                if (is_subclass_of($classname, \mod_kahoodle\local\questiontypes\base::class)) {
-                    $types[] = new $classname();
-                }
-            }
             self::$questiontypescache = array_combine(
                 array_map(fn($qt) => $qt->get_type(), $types),
                 $types
             );
         }
-        return array_values(self::$questiontypescache);
+        $extra = component_class_callback('\\tool_kahoodleplus\\main', 'get_question_types', [], []);
+        return array_values(array_merge(self::$questiontypescache, $extra));
     }
 
     /**
@@ -68,8 +63,12 @@ class questions {
      * @return \mod_kahoodle\local\questiontypes\base|null The question type instance or null if not found
      */
     public static function get_question_type_instance(string $type): ?\mod_kahoodle\local\questiontypes\base {
-        self::get_question_types(); // Ensure cache is populated.
-        return self::$questiontypescache[$type] ?? null;
+        foreach (self::get_question_types() as $questiontype) {
+            if ($questiontype->get_type() === $type) {
+                return $questiontype;
+            }
+        }
+        return null;
     }
 
     /**

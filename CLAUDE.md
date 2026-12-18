@@ -1053,6 +1053,8 @@ The `mod_kahoodle_realtime_event_received()` function in `lib.php` handles all i
 
 Some features (e.g., question preview) are split into a separate premium plugin `tool_kahoodleplus` (`admin/tool/kahoodleplus`). The base `mod_kahoodle` plugin uses Moodle's `component_class_callback()` to conditionally invoke functionality from `tool_kahoodleplus` without creating a hard dependency. If `tool_kahoodleplus` is not installed, the callbacks return `null` and the features are silently unavailable.
 
+`$CFG->disablekahoodleplus = 1` makes `\tool_kahoodleplus\main::is_available()` return false, and everything then behaves as if `tool_kahoodleplus` were not installed: its question types are not loaded, its views and buttons on the results page are not shown, its reports refuse access, and its web service throws. Tests use it, and it lets a site try a question that was written with `tool_kahoodleplus`, such as a multiple choice question with several correct answers, without it.
+
 ### Integration Pattern
 
 Use `component_class_callback()` to call methods on `\tool_kahoodleplus\main`. This function checks if the class exists before calling it — no `class_exists()` check needed.
@@ -1078,13 +1080,14 @@ $this->add_action((new action(...))->add_callback(
 | Location | Hook | Purpose |
 |---|---|---|
 | `questions.php` | `questions_page_hook()` | Load AMD modules for question preview |
+| `local/game/questions.php` | `get_question_types()` | Question types of tool_kahoodleplus by name, which replace those of mod_kahoodle with the same name |
 | `reportbuilder/.../questions.php` | `is_available()` | Show/hide preview action in questions report |
 | `results.php` | `results_page_hook($view, $round, $participantid, $questionid)` | Render the report views of tool_kahoodleplus; `results.php` loads the round from `roundid` or `participantid`, or the all-rounds `statistics` pseudo-round from `id` |
 
 ### tool_kahoodleplus Assets
 
 Features that have been moved to `tool_kahoodleplus`:
-- Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
+- Question types in the namespace `\tool_kahoodleplus\local\questiontypes`, which `\tool_kahoodleplus\main::get_question_types()` gives by name (none when it is not available) and `questions::get_question_types()` adds after multichoice, with their templates in `admin/tool/kahoodleplus/templates/questiontypes/TYPE/`. A type with the same name as a mod_kahoodle type (the class name, such as `multichoice`) replaces it, on purpose; for the templates it does not have, `get_template()` uses those of mod_kahoodle's type:
   - `multichoice` — replaces mod_kahoodle's: any number of answers can be correct, and the display option `answermode` says whether participants choose one answer (0, any correct one gives the points), several answers with points only for exactly the correct ones (1), or several answers with partial points (2: the share of the correct answers chosen minus the share of the wrong answers chosen, at least 0). The round saves a mode other than 0 in `displaystate` when it starts; a started round without one plays "one answer". With several answers the participant's template (in kahoodleplus) has toggle buttons and Submit, and the response lists the option numbers, such as `"1,3"`
   - `scale` — participants choose a value on a scale (lowest 0 or 1, highest 3 to 10, optional labels at the ends); `questionconfig` is JSON `{"min", "max", "minlabel", "maxlabel"}`, the response is the value, the question is not graded and has no leaderboard after it, the participant's result is "received" ("Thanks for your answer!"), and the results show the average with a marker on the scale and the number of answers for each value
 - `admin/tool/kahoodleplus/amd/src/questions_preview.js` — question preview overlay (imports `mod_kahoodle/player`)
